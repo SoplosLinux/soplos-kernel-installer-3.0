@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [3.0.0-1] - 2026-12-01
+
+### Fixed
+- Kernels built without module signing (such as batch builds) left `IMA_ARCH_POLICY` enabled from the Debian base configuration. When signed later and booted with Secure Boot on, IMA enforced module signatures and blocked storage drivers in the initramfs, leaving dracut waiting forever for the root device. `IMA_ARCH_POLICY` is now disabled when `MODULE_SIG` is off.
+- `get_secure_boot_state` read `/boot/efi` unprivileged, so systems mounted with `umask=0077` (such as SLI installs) reported no bootloader and skipped chain checks for GRUB, systemd-boot and Limine. When `/boot/efi` returns permission denied, it now reads the ESP state through `pkexec` (`InspectEsp`).
+- `download_zen` kept paginating older `zen-kernel` GitHub releases until hitting the API pagination limit and reporting a connection error whenever a new kernel version had no upstream Zen release yet. It now stops once a page reaches older releases (and caps at 10 pages).
+
 ## [3.0.0] - 2026-11-17
 
 First stable release.

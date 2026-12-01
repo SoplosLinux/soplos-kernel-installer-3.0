@@ -74,6 +74,8 @@ pub enum Op {
     InstallBuildDeps { packages: Vec<String>, reinstall: Vec<String> },
     /// Installs the packages of a kernel that was built in the folder of builds.
     InstallBuiltKernel { release: String, rt: bool, sign: bool },
+    /// Reads `/boot/efi` as root when mounted with `umask=0077`.
+    InspectEsp,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -481,6 +483,14 @@ fn run_op(op: &Op, uid: u32, secret: &mut Option<String>) -> Result<(), String> 
         Op::SignBootFiles => sb::sign_boot_files(uid),
         Op::LimineRefresh => crate::limine::refresh(uid),
         Op::ExportCertificate => sb::export_certificate(uid),
+        Op::InspectEsp => {
+            let sbsign = crate::commands::secure_boot::has_sbsign();
+            let cert = sb::user_file(uid, "MOK.pem").ok();
+            let grub_version = crate::commands::secure_boot::grub_version_string();
+            let state = crate::commands::secure_boot::inspect_esp(cert.as_deref(), grub_version.as_deref(), sbsign);
+            println!("{}", serde_json::to_string(&state).map_err(|e| e.to_string())?);
+            Ok(())
+        }
         Op::InstallBuildDeps { packages, reinstall } => crate::build::install::install_deps(packages, reinstall),
         Op::InstallBuiltKernel { release, rt, sign } => {
             if !valid_release(release) {

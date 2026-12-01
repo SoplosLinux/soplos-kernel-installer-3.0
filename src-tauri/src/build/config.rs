@@ -122,11 +122,14 @@ fn config_fixes(signing_key: Option<&Path>, btf: bool) -> Vec<ConfigOp> {
         None => {
             // The lockdown module selects MODULE_SIG, so without these a kernel
             // would check signatures of modules nobody signed, and taint itself
-            // with every one of them (8192).
+            // with every one of them (8192). IMA_ARCH_POLICY would also enforce
+            // module signatures on Secure Boot when MODULE_SIG is off, blocking
+            // storage drivers in the initramfs.
             fixes.push(Disable("SECURITY_LOCKDOWN_LSM".into()));
             fixes.push(Disable("SECURITY_LOCKDOWN_LSM_EARLY".into()));
             fixes.push(Disable("MODULE_SIG".into()));
             fixes.push(Disable("MODULE_SIG_ALL".into()));
+            fixes.push(Disable("IMA_ARCH_POLICY".into()));
             fixes.push(SetStr("MODULE_SIG_KEY".into(), "certs/signing_key.pem".into()));
         }
     }
@@ -349,6 +352,7 @@ mod tests {
         let plain = config_fixes(None, false);
         assert!(plain.contains(&ConfigOp::Disable("MODULE_SIG".into())));
         assert!(plain.contains(&ConfigOp::Disable("SECURITY_LOCKDOWN_LSM".into())));
+        assert!(plain.contains(&ConfigOp::Disable("IMA_ARCH_POLICY".into())));
         assert!(plain.contains(&ConfigOp::Disable("MODVERSIONS".into())));
     }
 

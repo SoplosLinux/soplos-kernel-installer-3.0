@@ -5,7 +5,7 @@ use crate::bootloader::{self, Bootloader};
 use crate::history;
 use crate::signer::{signer_of, Signer};
 use crate::privileged::{self, valid_release, Op};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -37,7 +37,7 @@ pub struct EnrolledKey {
     pub dkms: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LoaderFile {
     pub path: String,
@@ -49,7 +49,7 @@ pub struct LoaderFile {
     pub shim: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LoaderState {
     /// "grub", "systemd-boot" or "limine".
@@ -78,7 +78,7 @@ pub struct SystemInfo {
 }
 
 /// A kernel or an image that systemd-boot loads from the boot partition.
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PayloadSigning {
     pub path: String,
@@ -87,7 +87,7 @@ pub struct PayloadSigning {
 }
 
 /// What Limine needs besides its signature.
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LimineState {
     pub config_path: Option<String>,
@@ -236,6 +236,87 @@ fn has_dkms_modules() -> bool {
         .unwrap_or(false)
 }
 
+#[derive(Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct EspState {
+    pub bootloaders: Vec<LoaderState>,
+    pub payloads: Vec<PayloadSigning>,
+    pub limine: Option<LimineState>,
+    pub cert_exported: bool,
+}
+
+pub fn has_sbsign() -> bool {
+    have("sbsign") && have("sbverify")
+}
+
+pub fn grub_version_string() -> Option<String> {
+    output_of("grub-install", &["--version".as_ref()])
+        .lines()
+        .next()
+        .and_then(|l| l.rsplit(')').next())
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+}
+
+/// Reads the ESP (`/boot/efi`): bootloaders, systemd-boot payloads, Limine
+/// state and whether the Soplos certificate is already exported.
+pub fn inspect_esp(own_cert: Option<&Path>, grub_version: Option<&str>, sbsign: bool) -> EspState {
+    let esp = Path::new(bootloader::ESP);
+    let bootloaders: Vec<LoaderState> = bootloader::detect()
+        .into_iter()
+        .map(|b: Bootloader| LoaderState {
+            version: b.files.iter().find(|f| f.active).or_else(|| b.files.first()).and_then(|f| loader_version(&b.id, &f.path, grub_version)),
+            id: b.id,
+            active: b.active,
+            files: b
+                .files
+                .into_iter()
+                .map(|f| {
+                    let signer = if sbsign { signer_of(Path::new(&f.path), own_cert) } else { Signer::None };
+                    LoaderFile { shim: bootloader::shim_in(esp, &f.dir), path: f.path, dir: f.dir, active: f.active, signer: signer.as_str().to_string(), trusted: signer.is_trusted() }
+                })
+                .collect(),
+        })
+        .collect();
+    let payloads: Vec<PayloadSigning> = bootloader::payloads_in(&[esp, Path::new("/boot")])
+        .into_iter()
+        .map(|path| {
+            let signer = if sbsign { signer_of(&path, own_cert) } else { Signer::None };
+            PayloadSigning { path: path.to_string_lossy().to_string(), signer: signer.as_str().to_string(), trusted: signer.is_trusted() }
+        })
+        .collect();
+    let limine = bootloaders.iter().find(|l| l.id == "limine").map(|l| {
+        let app_dir = l.files.iter().find(|f| f.active).or_else(|| l.files.first()).map(|f| f.dir.clone());
+        let audit = crate::limine::audit(app_dir.as_deref());
+        LimineState {
+            config_path: audit.config.map(|c| c.to_string_lossy().to_string()),
+            total: audit.counts.total,
+            matching: audit.counts.matching,
+            unresolved: audit.counts.unresolved,
+            enrolled: audit.enrolled,
+            hardened: crate::limine::hardening_on(),
+            tool: have("limine"),
+        }
+    });
+    let cert_path = esp.join("EFI").join("soplos").join(crate::secure_boot_ops::CERTIFICATE_FILE);
+    EspState { bootloaders, payloads, limine, cert_exported: cert_path.is_file() }
+}
+
+/// Reads `/boot/efi` directly when readable, or via the privileged helper when
+/// mounted with `umask=0077` (only readable by root).
+fn read_esp_state(own_cert: Option<&Path>, grub_version: Option<&str>, sbsign: bool) -> EspState {
+    if matches!(fs::read_dir(bootloader::ESP), Err(ref e) if e.kind() == std::io::ErrorKind::PermissionDenied) {
+        let mut parsed = None;
+        let _ = privileged::run_as_root(&[Op::InspectEsp], |line| {
+            if let Ok(state) = serde_json::from_str::<EspState>(line) {
+                parsed = Some(state);
+            }
+        });
+        return parsed.unwrap_or_default();
+    }
+    inspect_esp(own_cert, grub_version, sbsign)
+}
+
 #[tauri::command(async)]
 pub fn get_secure_boot_state() -> SecureBootState {
     let dir = keys_dir();
@@ -243,7 +324,7 @@ pub fn get_secure_boot_state() -> SecureBootState {
     let pem = dir.join("MOK.pem");
     let keys_exist = dir.join("MOK.priv").is_file() && der.is_file();
     let mokutil = have("mokutil");
-    let sbsign = have("sbsign") && have("sbverify");
+    let sbsign = has_sbsign();
 
     let secure_boot_enabled = mokutil && output_of("mokutil", &["--sb-state".as_ref()]).contains("SecureBoot enabled");
     let enrolled = keys_exist && key_enrolled(&der);
@@ -271,46 +352,9 @@ pub fn get_secure_boot_state() -> SecureBootState {
     }
     kernels.sort_by(|a, b| privileged::version_cmp(&b.version, &a.version));
 
-    let esp = Path::new(bootloader::ESP);
-    let grub_version = output_of("grub-install", &["--version".as_ref()]).lines().next().and_then(|l| l.rsplit(')').next()).map(|v| v.trim().to_string()).filter(|v| !v.is_empty());
+    let grub_version = grub_version_string();
     let efibootmgr_text = bootloader::efibootmgr();
-    let bootloaders: Vec<LoaderState> = bootloader::detect()
-        .into_iter()
-        .map(|b: Bootloader| LoaderState {
-            version: b.files.iter().find(|f| f.active).or_else(|| b.files.first()).and_then(|f| loader_version(&b.id, &f.path, grub_version.as_deref())),
-            id: b.id,
-            active: b.active,
-            files: b
-                .files
-                .into_iter()
-                .map(|f| {
-                    let signer = if sbsign { signer_of(Path::new(&f.path), own_cert) } else { Signer::None };
-                    LoaderFile { shim: bootloader::shim_in(esp, &f.dir), path: f.path, dir: f.dir, active: f.active, signer: signer.as_str().to_string(), trusted: signer.is_trusted() }
-                })
-                .collect(),
-        })
-        .collect();
-    let payloads: Vec<PayloadSigning> = bootloader::payloads_in(&[esp, Path::new("/boot")])
-        .into_iter()
-        .map(|path| {
-            let signer = if sbsign { signer_of(&path, own_cert) } else { Signer::None };
-            PayloadSigning { path: path.to_string_lossy().to_string(), signer: signer.as_str().to_string(), trusted: signer.is_trusted() }
-        })
-        .collect();
-
-    let limine = bootloaders.iter().find(|l| l.id == "limine").map(|l| {
-        let app_dir = l.files.iter().find(|f| f.active).or_else(|| l.files.first()).map(|f| f.dir.clone());
-        let audit = crate::limine::audit(app_dir.as_deref());
-        LimineState {
-            config_path: audit.config.map(|c| c.to_string_lossy().to_string()),
-            total: audit.counts.total,
-            matching: audit.counts.matching,
-            unresolved: audit.counts.unresolved,
-            enrolled: audit.enrolled,
-            hardened: crate::limine::hardening_on(),
-            tool: have("limine"),
-        }
-    });
+    let EspState { bootloaders, payloads, limine, cert_exported } = read_esp_state(own_cert, grub_version.as_deref(), sbsign);
 
     let own_fingerprint = if keys_exist { fingerprint_of(&pem, false) } else { None };
     let dkms_fingerprint = if dkms_key_exists { fingerprint_of(Path::new(DKMS_KEY), true) } else { None };
@@ -359,7 +403,7 @@ pub fn get_secure_boot_state() -> SecureBootState {
         bootloaders,
         payloads,
         limine,
-        cert_exported: cert_path.is_file(),
+        cert_exported,
         cert_path: cert_path.to_string_lossy().to_string(),
         grub_version,
         chain,

@@ -17,8 +17,8 @@
 
   const openAbout = getContext<() => void>("openAbout");
 
-  // "3.0.0-1-beta" -> "3.0.0-beta": the Debian revision in the middle is not shown.
-  $: cleanVersion = appVersion.replace(/-\d+-/, "-");
+  // "3.0.0-1-beta" -> "3.0.0-beta", "3.0.0-1" -> "3.0.0": never show the Debian revision in the footer.
+  $: cleanVersion = appVersion.replace(/-\d+(?=-|$)/, "");
   $: footerLabel = cleanVersion || "Soplos Kernel Installer";
 </script>
 

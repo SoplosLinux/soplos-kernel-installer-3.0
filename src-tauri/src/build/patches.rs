@@ -125,6 +125,28 @@ pub fn parse_github_files(json: &str) -> Vec<String> {
     names
 }
 
+/// Numeric (major, minor, patch) of a kernel version or a `vX.Y.Z-zen1` tag,
+/// used to stop paginating GitHub releases once they are older than `version`.
+fn release_tuple(text: &str) -> Option<(u32, u32, u32)> {
+    let clean = text.trim_start_matches('v').split('-').next()?;
+    let mut parts = clean.split('.');
+    let major = parts.next()?.parse::<u32>().ok()?;
+    let minor = parts.next()?.parse::<u32>().ok()?;
+    let patch = parts.next().and_then(|p| p.parse::<u32>().ok()).unwrap_or(0);
+    Some((major, minor, patch))
+}
+
+pub fn page_reached_older(releases_json: &str, version: &str) -> bool {
+    let Some(target) = release_tuple(version) else { return false };
+    let Ok(Value::Array(releases)) = serde_json::from_str::<Value>(releases_json) else { return false };
+    releases
+        .last()
+        .and_then(|r| r.get("tag_name").and_then(Value::as_str))
+        .and_then(release_tuple)
+        .map(|last| last < target)
+        .unwrap_or(false)
+}
+
 /// The patch of the releases of Zen that matches a version.
 pub fn zen_asset(releases_json: &str, version: &str) -> Option<(String, String)> {
     let Ok(Value::Array(releases)) = serde_json::from_str::<Value>(releases_json) else { return None };
@@ -254,9 +276,10 @@ fn download_zen(version: &str, mm: &str, dir: &Path, source: &Path, emit: &mut d
             break;
         }
     }
-    // The releases of zen-kernel, page by page.
-    let mut page = 1;
-    loop {
+    // The releases of zen-kernel, page by page (newest first). GitHub caps
+    // unauthenticated pagination at 1,000 items (10 pages of 100), and there
+    // is no reason to keep paging once releases are older than `version`.
+    for page in 1..=10 {
         let url = format!("https://api.github.com/repos/zen-kernel/zen-kernel/releases?per_page=100&page={page}");
         let Some(json) = fetch_text(&url) else {
             emit(Level::Warn, "GitHub could not be reached for the Zen patch");
@@ -279,11 +302,12 @@ fn download_zen(version: &str, mm: &str, dir: &Path, source: &Path, emit: &mut d
             return None;
         }
         let count = serde_json::from_str::<Value>(&json).ok().and_then(|v| v.as_array().map(Vec::len)).unwrap_or(0);
-        if count < 100 {
+        if count < 100 || page_reached_older(&json, version) {
+            emit(Level::Warn, &format!("zen-kernel has no release for {version}"));
             return None;
         }
-        page += 1;
     }
+    None
 }
 
 fn download_rt(version: &str, mm: &str, dir: &Path) -> Option<Vec<PathBuf>> {
@@ -517,6 +541,9 @@ mod tests {
         assert_eq!(zen_asset(releases, "7.2.9"), Some(("x.patch.zst".into(), "https://h/x.patch.zst".into())));
         assert_eq!(zen_asset(releases, "7.2.8"), None);
         assert_eq!(zen_asset(releases, "7.3.0"), None);
+        assert!(page_reached_older(releases, "7.3.7"));
+        assert!(!page_reached_older(releases, "7.2.8"));
+        assert!(!page_reached_older(releases, "7.2.0"));
     }
 
     #[test]
