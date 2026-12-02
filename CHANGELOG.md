@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [3.0.0-2] - 2026-12-02
+
+### Fixed
+- The Secure Boot page did not recognise the entry the firmware used to start the computer when `efibootmgr -v` writes the path after the partition (`HD(...)/\EFI\tyson\shimx64.efi`) and not inside `File(...)`, as the version of a Soplos Tyson does. With no entry marked, the guide checked every bootloader and said "Not yet" on a computer that had just started with Secure Boot on.
+- The page warned that shim was missing in `EFI/BOOT`, where shim has the name `BOOTX64.EFI`, with `mmx64.efi` next to it, and not `shimx64.efi`.
+
 ## [3.0.0-1] - 2026-12-01
 
 ### Fixed

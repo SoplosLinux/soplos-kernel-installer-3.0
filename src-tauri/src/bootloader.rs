@@ -66,9 +66,13 @@ pub fn active_dir(efibootmgr: &str) -> Option<String> {
     let entry = efibootmgr.lines().find(|l| {
         l.strip_prefix("Boot").map(|rest| rest.to_uppercase().starts_with(&current) && rest[current.len()..].starts_with(['*', ' '])).unwrap_or(false)
     })?;
-    let lower = entry.to_lowercase();
-    let start = lower.find("file(")? + 5;
-    let path = entry[start..].split(')').next()?.replace('\\', "/");
+    // The path is written inside `File(\EFI\x\y.efi)` by some versions of
+    // efibootmgr, and after the partition (`HD(...)/\EFI\x\y.efi`) by newer
+    // ones: both have `\EFI\` in it. Lower case with ASCII only, so the
+    // offsets are the same in both texts.
+    let lower = entry.to_ascii_lowercase();
+    let start = lower.find("\\efi\\")? + 1;
+    let path = entry[start..].split(|c: char| c == ')' || c.is_whitespace()).next()?.replace('\\', "/");
     let mut parts = path.trim_matches('/').split('/');
     if !parts.next()?.eq_ignore_ascii_case("efi") {
         return None;
@@ -170,9 +174,12 @@ pub fn payloads_in(roots: &[&Path]) -> Vec<PathBuf> {
     found
 }
 
-/// Whether shim is the file the firmware started, or sits next to it.
+/// Whether shim is the file the firmware started, or sits next to it. In the
+/// folder of the fallback entry (`EFI/BOOT`) shim has the name the firmware
+/// looks for, `BOOTX64.EFI`, with MokManager (`mmx64.efi`) next to it.
 pub fn shim_in(esp: &Path, dir: &str) -> bool {
-    esp.join("EFI").join(dir).join("shimx64.efi").is_file()
+    let folder = esp.join("EFI").join(dir);
+    folder.join("shimx64.efi").is_file() || (folder.join("BOOTX64.EFI").is_file() && folder.join("mmx64.efi").is_file())
 }
 
 #[cfg(test)]
@@ -195,6 +202,19 @@ mod tests {
         assert_eq!(active_dir(text).as_deref(), Some("debian"));
         assert_eq!(active_dir("nothing"), None);
         assert_eq!(active_dir("BootCurrent: 0009\nBoot0003* debian\tHD(1)/File(\\EFI\\debian\\shimx64.efi)\n"), None);
+    }
+
+    #[test]
+    fn the_entry_of_this_start_with_the_path_after_the_partition() {
+        // As `efibootmgr -v` of a Soplos Tyson in VMware writes it: no `File(`.
+        let text = "BootCurrent: 0004\nBootOrder: 0004,0000,0001,0002\nBoot0000* EFI VMware Virtual NVME Namespace (NSID 1)\tPciRoot(0x0)/Pci(0x17,0x0)/NVMe(0x1,00-00-00-00-00-00-00-00)\n      dp: 02 01 0c 00 d0 41\nBoot0004* tyson\tHD(1,GPT,3c8d1df3-7cd4-4a10-a4dd-1ab851c2e5e9,0x800,0x200000)/\\EFI\\tyson\\shimx64.efi\n      dp: 04 01 2a 00 01 00\n";
+        assert_eq!(active_dir(text).as_deref(), Some("tyson"));
+        assert_eq!(active_label(text).as_deref(), Some("tyson"));
+        // The fallback entry, in capitals as firmware often keeps it.
+        let fallback = "BootCurrent: 0001\nBoot0001* UEFI OS\tHD(1,GPT,x)/\\EFI\\BOOT\\BOOTX64.EFI\n";
+        assert_eq!(active_dir(fallback).as_deref(), Some("boot"));
+        // An entry that does not point into the EFI folder.
+        assert_eq!(active_dir("BootCurrent: 0000\nBoot0000* EFI Network\tPciRoot(0x0)/Pci(0x15,0x0)/MAC(000c297b3b3f,0)\n"), None);
     }
 
     #[test]
@@ -263,6 +283,23 @@ mod tests {
         assert!(found[0].active);
         assert!(shim_in(&root, "debian"));
         assert!(!shim_in(&root, "Linux"));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn shim_of_the_fallback_folder_is_bootx64() {
+        let root = std::env::temp_dir().join(format!("ki-shim-fallback-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        // shim as the firmware looks for it, with MokManager next to it.
+        fs::create_dir_all(root.join("EFI/BOOT")).unwrap();
+        fs::write(root.join("EFI/BOOT/BOOTX64.EFI"), "").unwrap();
+        fs::write(root.join("EFI/BOOT/mmx64.efi"), "").unwrap();
+        fs::write(root.join("EFI/BOOT/grubx64.efi"), "").unwrap();
+        assert!(shim_in(&root, "BOOT"));
+        // A BOOTX64.EFI alone is a bootloader copied there, not shim.
+        fs::create_dir_all(root.join("EFI/other")).unwrap();
+        fs::write(root.join("EFI/other/BOOTX64.EFI"), "").unwrap();
+        assert!(!shim_in(&root, "other"));
         let _ = fs::remove_dir_all(&root);
     }
 }
