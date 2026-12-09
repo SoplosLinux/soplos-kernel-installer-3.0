@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [3.0.0-4] - 2026-12-09
+
+### Fixed
+
+- Fixed the WebKitGTK 2.54 blank or partially painted window issue on virtual machines by keeping the DMA-BUF renderer active and forcing shared-memory rendering instead of disabling DMA-BUF.
+
+### Changed
+
+- Added the fixed 3.0 Hero banner layout and refreshed application metadata and screenshots.
+
 ## [3.0.0-3] - 2026-12-09
 
 ### Added

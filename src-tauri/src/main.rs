@@ -21,11 +21,14 @@ fn main() {
         std::process::exit(soplos_kernel_installer_lib::patch_nvidia_after_install());
     }
 
-    // WebKitGTK's DMA-BUF renderer causes protocol errors (Error 71) on Wayland
-    // with NVIDIA/Nouveau drivers on physical hardware, as well as blank windows
-    // on virtual GPUs. Force it disabled by default on all hardware.
-    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    // WebKitGTK's DMA-BUF renderer can leave the window blank on virtual GPUs, and
+    // turning it off makes WebKitGTK 2.54 draw only the parts that change, so the
+    // window shows in pieces. The renderer stays on and uses shared memory instead
+    // of the GPU, unless the environment already says otherwise.
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none()
+        && std::env::var_os("WEBKIT_DMABUF_RENDERER_FORCE_SHM").is_none()
+    {
+        std::env::set_var("WEBKIT_DMABUF_RENDERER_FORCE_SHM", "1");
     }
 
     soplos_kernel_installer_lib::run();
