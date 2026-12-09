@@ -1,12 +1,36 @@
 {
   "app": {
-    "window": { "minimize": "Réduire", "maximize": "Agrandir", "restore": "Restaurer", "close": "Fermer" },
+    "window": {
+      "minimize": "Réduire",
+      "maximize": "Agrandir",
+      "restore": "Restaurer",
+      "close": "Fermer"
+    },
     "tabs": {
-      "build": { "label": "Compiler", "title": "Compiler un noyau" },
-      "kernels": { "label": "Noyaux", "title": "Noyaux" },
-      "installed": { "label": "Installés", "title": "Noyaux installés" },
-      "secureboot": { "label": "Secure Boot", "title": "Secure Boot" },
-      "batch": { "label": "Lot", "title": "Compilation par lots" }
+      "build": {
+        "label": "Compiler",
+        "title": "Compiler un noyau"
+      },
+      "kernels": {
+        "label": "Noyaux",
+        "title": "Noyaux"
+      },
+      "installed": {
+        "label": "Installés",
+        "title": "Noyaux installés"
+      },
+      "secureboot": {
+        "label": "Secure Boot",
+        "title": "Secure Boot"
+      },
+      "batch": {
+        "label": "Lot",
+        "title": "Compilation par lots"
+      },
+      "eac": {
+        "label": "Easy Anti-Cheat",
+        "title": "Easy Anti-Cheat"
+      }
     }
   },
   "sidebar": {
@@ -31,14 +55,34 @@
     "description": "Téléchargez un noyau, ajoutez les correctifs que vous voulez, compilez-le et installez-le à côté de celui que vous utilisez.",
     "running": "En cours : {kernel}",
     "batchRunning": "Un lot de noyaux est en cours de compilation. Il se suit dans la page Lot, que Ctrl+Maj+D affiche.",
-    "steps": { "goal": "Objectif", "version": "Version", "computer": "Votre ordinateur", "recipe": "Recette" },
+    "steps": {
+      "goal": "Objectif",
+      "version": "Version",
+      "computer": "Votre ordinateur",
+      "recipe": "Recette"
+    },
     "goal": {
       "question": "À quoi servira cet ordinateur ?",
-      "gaming": { "title": "Jeux", "text": "Faible latence et le plus de performances pour jouer." },
-      "audio": { "title": "Audio et vidéo", "text": "Travail en temps réel sans coupures : musique, montage et direct." },
-      "minimal": { "title": "Bureautique et usage quotidien", "text": "Un noyau léger qui économise les ressources, bon pour les vieux ordinateurs." },
-      "optimized": { "title": "Un peu de tout", "text": "Le programme regarde votre matériel et intègre ce qu'il lui faut." },
-      "stock": { "title": "Je ne sais pas", "text": "Le noyau standard de Soplos, sans changement. Un choix sûr." }
+      "gaming": {
+        "title": "Jeux",
+        "text": "Faible latence et le plus de performances pour jouer."
+      },
+      "audio": {
+        "title": "Audio et vidéo",
+        "text": "Travail en temps réel sans coupures : musique, montage et direct."
+      },
+      "minimal": {
+        "title": "Bureautique et usage quotidien",
+        "text": "Un noyau léger qui économise les ressources, bon pour les vieux ordinateurs."
+      },
+      "optimized": {
+        "title": "Un peu de tout",
+        "text": "Le programme regarde votre matériel et intègre ce qu'il lui faut."
+      },
+      "stock": {
+        "title": "Je ne sais pas",
+        "text": "Le noyau standard de Soplos, sans changement. Un choix sûr."
+      }
     },
     "version": {
       "question": "Quel noyau voulez-vous ?",
@@ -83,11 +127,26 @@
       "nameHint": "Lettres, chiffres, points, tirets et tirets bas, jusqu'à 40.",
       "patches": "Correctifs",
       "patch": {
-        "bore": { "name": "BORE", "text": "Un ordonnanceur qui répond plus vite à ce que vous faites." },
-        "rt": { "name": "PREEMPT_RT", "text": "Temps réel : les tâches n'attendent jamais. Pour l'audio et la vidéo." },
-        "zen": { "name": "Zen", "text": "Réglages pour le bureau et pour les jeux." },
-        "ntsync": { "name": "NTSYNC", "text": "Aide les jeux Wine et Proton. Demande un noyau 6.14 ou plus récent." },
-        "x3d": { "name": "X3D V-Cache", "text": "Pour les processeurs AMD X3D : garde les jeux sur les cœurs avec le cache en plus." }
+        "bore": {
+          "name": "BORE",
+          "text": "Un ordonnanceur qui répond plus vite à ce que vous faites."
+        },
+        "rt": {
+          "name": "PREEMPT_RT",
+          "text": "Temps réel : les tâches n'attendent jamais. Pour l'audio et la vidéo."
+        },
+        "zen": {
+          "name": "Zen",
+          "text": "Réglages pour le bureau et pour les jeux."
+        },
+        "ntsync": {
+          "name": "NTSYNC",
+          "text": "Aide les jeux Wine et Proton. Demande un noyau 6.14 ou plus récent."
+        },
+        "x3d": {
+          "name": "X3D V-Cache",
+          "text": "Pour les processeurs AMD X3D : garde les jeux sur les cœurs avec le cache en plus."
+        }
       },
       "yes": "Oui",
       "no": "Non",
@@ -157,7 +216,11 @@
       "ramValue": "{value} Go",
       "advice": "Choisissez un noyau de ce niveau d'architecture ou d'un niveau inférieur."
     },
-    "filters": { "profile": "Profil", "level": "Niveau", "all": "Tous" },
+    "filters": {
+      "profile": "Profil",
+      "level": "Niveau",
+      "all": "Tous"
+    },
     "list": {
       "title": "Noyaux de Soplos",
       "loading": "Lecture du dépôt...",
@@ -189,8 +252,14 @@
     "debian": {
       "title": "Debian",
       "description": "Les noyaux officiels de Debian.",
-      "standard": { "name": "Debian standard", "description": "Le noyau habituel de Debian pour les ordinateurs 64 bits." },
-      "rt": { "name": "Debian temps réel", "description": "Le noyau PREEMPT_RT de Debian, pour l'audio et les travaux qui ne peuvent pas attendre." },
+      "standard": {
+        "name": "Debian standard",
+        "description": "Le noyau habituel de Debian pour les ordinateurs 64 bits."
+      },
+      "rt": {
+        "name": "Debian temps réel",
+        "description": "Le noyau PREEMPT_RT de Debian, pour l'audio et les travaux qui ne peuvent pas attendre."
+      },
       "removeText": "Le paquet qui suit le noyau Debian le plus récent est supprimé. Les noyaux déjà installés restent jusqu'à ce que vous les supprimiez dans la page Installés."
     },
     "xanmod": {
@@ -199,10 +268,22 @@
       "brokenRepo": "Un ancien fichier du dépôt XanMod perturbe les mises à jour de cet ordinateur.",
       "repair": "Réparer",
       "tooOld": "Ce processeur est trop ancien pour ce noyau.",
-      "main": { "name": "Principal", "description": "Le noyau XanMod stable le plus récent." },
-      "rt": { "name": "Temps réel", "description": "XanMod avec ordonnancement temps réel." },
-      "edge": { "name": "Edge", "description": "Le noyau XanMod le plus récent, pour ceux qui aiment tester." },
-      "lts": { "name": "LTS", "description": "XanMod avec support à long terme." },
+      "main": {
+        "name": "Principal",
+        "description": "Le noyau XanMod stable le plus récent."
+      },
+      "rt": {
+        "name": "Temps réel",
+        "description": "XanMod avec ordonnancement temps réel."
+      },
+      "edge": {
+        "name": "Edge",
+        "description": "Le noyau XanMod le plus récent, pour ceux qui aiment tester."
+      },
+      "lts": {
+        "name": "LTS",
+        "description": "XanMod avec support à long terme."
+      },
       "removeText": "Le noyau et ses en-têtes sont supprimés, sauf celui que vous utilisez en ce moment."
     },
     "liquorix": {
@@ -247,7 +328,14 @@
     "restart": "Redémarrer maintenant",
     "restartTitle": "Redémarrer l'ordinateur ?",
     "restartText": "Enregistrez d'abord votre travail. L'ordinateur redémarre tout de suite.",
-    "steps": { "check": "Vérifier", "key": "Créer la clé", "enroll": "Faire confiance à la clé", "dkms": "Clé des pilotes", "sign": "Signer les noyaux", "enable": "L'activer" },
+    "steps": {
+      "check": "Vérifier",
+      "key": "Créer la clé",
+      "enroll": "Faire confiance à la clé",
+      "dkms": "Clé des pilotes",
+      "sign": "Signer les noyaux",
+      "enable": "L'activer"
+    },
     "auto": {
       "title": "Le garder signé",
       "text": "Quand une mise à jour remplace un noyau ou le chargeur de démarrage, le nouveau fichier ne porte pas votre signature et l'ordinateur ne démarrerait pas avec Secure Boot activé. Ceci les signe pour vous après chaque mise à jour.",
@@ -312,9 +400,16 @@
       "certTitle": "Votre certificat dans le firmware",
       "certText": "Limine n'utilise pas shim, donc le firmware doit faire confiance à votre certificat dans sa propre base de données. Copiez-le sur la partition de démarrage et ajoutez-le depuis les réglages du firmware, en général sous Secure Boot, Key Management, db, Append ou Enroll.",
       "exportCert": "Copier mon certificat sur la partition de démarrage",
-      "exported": "Copié dans {path}"
+      "exported": "Copié dans {path}",
+      "disable": "Retirer le durcissement de Limine"
     },
-    "signer": { "debian": "Signé par Debian", "own": "Signé avec votre clé", "microsoft": "Signé par Microsoft", "other": "Signé par quelqu'un d'autre", "none": "Non signé" },
+    "signer": {
+      "debian": "Signé par Debian",
+      "own": "Signé avec votre clé",
+      "microsoft": "Signé par Microsoft",
+      "other": "Signé par quelqu'un d'autre",
+      "none": "Non signé"
+    },
     "chain": {
       "title": "Cet ordinateur démarrerait-il avec Secure Boot activé ?",
       "shim": "shim est à côté du chargeur de démarrage",
@@ -353,7 +448,9 @@
       "blue3": "Tapez le mot de passe que vous avez inventé.",
       "blue4": "Choisissez Reboot.",
       "password": "Inventez un mot de passe d'au moins 8 caractères. Vous en avez besoin une fois, au redémarrage.",
-      "register": "Enregistrer la clé"
+      "register": "Enregistrer la clé",
+      "dbText": "Ce chargeur démarre directement depuis le firmware sans shim, votre certificat doit donc être ajouté à la base de données (db) du firmware. Copiez-le sur la partition de démarrage et ajoutez-le depuis les paramètres du firmware (Secure Boot → Key Management → db → Append ou Enroll).",
+      "dbUnknown": "Linux ne peut pas lire la base de données du firmware sur cet ordinateur. Une fois le certificat ajouté dans les paramètres du firmware, vous pouvez passer à l'étape suivante."
     },
     "dkms": {
       "text": "Les pilotes construits pour chaque noyau, comme celui de NVIDIA, sont signés avec une clé à eux. Le firmware doit aussi lui faire confiance, sinon ils ne se chargent pas avec Secure Boot activé.",
@@ -473,5 +570,63 @@
     "cancelledTitle": "La file a été annulée",
     "cancelledText": "{n} noyaux étaient terminés avant.",
     "again": "Nouvelle file"
+  },
+  "eac": {
+    "description": "Mode de démarrage provisoire utilisant le noyau Debian signé pour Easy Anti-Cheat Linux v2.",
+    "provisionalNote": "Mode provisoire : utilise le noyau signé et le shim de Debian pour Easy Anti-Cheat Linux v2 sans modifier votre démarrage normal de Soplos. Valable pour les GPU AMD et Intel.",
+    "warnings": {
+      "legacy": "Cet ordinateur démarre en mode BIOS hérité. Easy Anti-Cheat v2 nécessite UEFI et Secure Boot.",
+      "nvidia": "Un GPU NVIDIA a été détecté. Le pilote propriétaire NVIDIA ne se charge pas en mode EAC (signature des modules obligatoire) ; seuls les GPU AMD et Intel fonctionnent ici.",
+      "personalMok": "Des clés MOK personnelles sont enregistrées dans le firmware. Epic Games rejette les clés MOK personnelles : réinitialisez-les avec \"sudo mokutil --reset\" avant de jouer."
+    },
+    "status": {
+      "title": "État actuel",
+      "mode": "Démarrage EAC",
+      "configured": "Configuré",
+      "notConfigured": "Non configuré",
+      "debianKernel": "Noyau Debian",
+      "missingKernel": "Non installé (linux-image-amd64 sera installé)",
+      "detectedLoader": "Chargeur détecté"
+    },
+    "setup": {
+      "loaderLabel": "Chargeur de démarrage",
+      "grubNote": "Ajoute une entrée supplémentaire \"Soplos Linux - Easy Anti-Cheat\" à GRUB sans modifier votre démarrage par défaut.",
+      "launcherNote": "Crée une entrée firmware séparée (\"Soplos EAC\" avec shim + systemd-boot Debian) utilisée uniquement pour un redémarrage ponctuel. Votre chargeur normal reste intact.",
+      "grubManualBoot": "Dans GRUB, choisissez \"Soplos Linux - Easy Anti-Cheat\" au menu de démarrage (ou définissez GRUB_DEFAULT=saved pour redémarrer directement depuis ici)."
+    },
+    "actions": {
+      "setup": "Configurer le démarrage EAC",
+      "refresh": "Mettre à jour le démarrage EAC",
+      "boot": "Redémarrer en mode EAC",
+      "remove": "Supprimer le mode EAC"
+    },
+    "checks": {
+      "title": "Vérifications du démarrage actuel",
+      "secureBoot": "Secure Boot activé",
+      "tpm2": "TPM 2.0 présent",
+      "lockdown": "Verrouillage du noyau en mode integrity",
+      "bpfLsm": "BPF LSM actif",
+      "sigEnforce": "Signature des modules obligatoire (sig_enforce)",
+      "kexec": "kexec désactivé",
+      "btf": "BTF du noyau disponible",
+      "iommu": "IOMMU actif (sans passthrough)",
+      "noPersonalMok": "Aucune clé MOK personnelle enregistrée",
+      "debianKernel": "Noyau Debian signé en cours d'exécution",
+      "normalBootHint": "Vous êtes actuellement dans votre démarrage normal de Soplos. Redémarrez en mode EAC pour vérifier tous les contrôles."
+    },
+    "confirm": {
+      "setupTitle": "Configurer le démarrage Easy Anti-Cheat ?",
+      "setupBody": "Configure l'entrée \"Soplos EAC\" pour {loader} avec le noyau Debian signé et les paramètres EACv2.",
+      "willInstallDebian": "Aucun noyau Debian signé trouvé : linux-image-amd64 sera installé automatiquement.",
+      "bootTitle": "Redémarrer en mode Easy Anti-Cheat ?",
+      "bootBody": "Enregistrez d'abord votre travail. L'ordinateur redémarrera une fois sur \"Soplos EAC\", puis reviendra au démarrage normal au redémarrage suivant.",
+      "removeTitle": "Supprimer le mode Easy Anti-Cheat ?",
+      "removeBody": "Supprime l'entrée \"Soplos EAC\", les hooks et les fichiers EFI. Le paquet du noyau Debian est conservé sauf suppression manuelle."
+    },
+    "errors": {
+      "setup": "Impossible de configurer le mode EAC",
+      "boot": "Impossible de redémarrer en mode EAC",
+      "remove": "Impossible de supprimer le mode EAC"
+    }
   }
 }

@@ -65,6 +65,8 @@ pub enum Op {
     SignBootFiles,
     /// Gives each file of limine.conf its hash and enrols the configuration.
     LimineRefresh,
+    /// Reverts Limine hardening (strips hashes and restores clean binaries).
+    LimineDisable,
     /// Copies the certificate to the boot partition.
     ExportCertificate,
     /// Gives root a copy of the key and signs after every update.
@@ -76,6 +78,10 @@ pub enum Op {
     InstallBuiltKernel { release: String, rt: bool, sign: bool },
     /// Reads `/boot/efi` as root when mounted with `umask=0077`.
     InspectEsp,
+    /// Provisional Easy Anti-Cheat v2 mode using the signed Debian kernel.
+    EacSetup { loader: String },
+    EacBoot,
+    EacRemove,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -415,7 +421,7 @@ fn package_installed(name: &str) -> bool {
         .unwrap_or(false)
 }
 
-fn remove_installed_kernel(release: &str) -> Result<(), String> {
+fn remove_installed_kernel(release: &str, uid: u32) -> Result<(), String> {
     // The kernel that is running is never removed, whatever the window said.
     let running = fs::read_to_string("/proc/sys/kernel/osrelease").unwrap_or_default();
     if running.trim() == release {
@@ -457,6 +463,9 @@ fn remove_installed_kernel(release: &str) -> Result<(), String> {
     if Command::new("sh").args(["-c", "command -v update-grub"]).output().map(|o| o.status.success()).unwrap_or(false) {
         run(&mut Command::new("update-grub"), "update-grub")?;
     }
+    if crate::limine::hardening_on() {
+        crate::limine::refresh(uid)?;
+    }
     Ok(())
 }
 
@@ -482,6 +491,7 @@ fn run_op(op: &Op, uid: u32, secret: &mut Option<String>) -> Result<(), String> 
         Op::SignKernel { release } => sb::sign_kernel(release, uid),
         Op::SignBootFiles => sb::sign_boot_files(uid),
         Op::LimineRefresh => crate::limine::refresh(uid),
+        Op::LimineDisable => crate::limine::disable(),
         Op::ExportCertificate => sb::export_certificate(uid),
         Op::InspectEsp => {
             let sbsign = crate::commands::secure_boot::has_sbsign();
@@ -491,6 +501,9 @@ fn run_op(op: &Op, uid: u32, secret: &mut Option<String>) -> Result<(), String> 
             println!("{}", serde_json::to_string(&state).map_err(|e| e.to_string())?);
             Ok(())
         }
+        Op::EacSetup { loader } => crate::commands::eac::run_script("setup", Some(loader)),
+        Op::EacBoot => crate::commands::eac::run_script("boot", None),
+        Op::EacRemove => crate::commands::eac::run_script("remove", None),
         Op::InstallBuildDeps { packages, reinstall } => crate::build::install::install_deps(packages, reinstall),
         Op::InstallBuiltKernel { release, rt, sign } => {
             if !valid_release(release) {
@@ -521,7 +534,7 @@ fn run_op(op: &Op, uid: u32, secret: &mut Option<String>) -> Result<(), String> 
             if !valid_release(release) {
                 return Err(format!("Not a valid kernel release: {release}"));
             }
-            remove_installed_kernel(release)
+            remove_installed_kernel(release, uid)
         }
         Op::InstallKernel { package } | Op::RemoveKernel { package } | Op::UpgradeKernel { package } => {
             if !valid_kernel_package(package) {

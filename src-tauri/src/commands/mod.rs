@@ -1,3 +1,4 @@
+pub mod eac;
 pub mod hardware;
 pub mod installed;
 pub mod kernel_build;

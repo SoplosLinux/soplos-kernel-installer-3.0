@@ -14,8 +14,9 @@
   import SoplosKernels from "./views/SoplosKernels.svelte";
   import Installed from "./views/Installed.svelte";
   import SecureBoot from "./views/SecureBoot.svelte";
+  import Eac from "./views/Eac.svelte";
   import Batch from "./views/Batch.svelte";
-  import { Hammer, Package, HardDrive, ShieldCheck, Layers } from "lucide-svelte";
+  import { Hammer, Package, HardDrive, ShieldCheck, Gamepad2, Layers } from "lucide-svelte";
 
   // The batch page is for advanced use: it stays out of the sidebar until
   // Ctrl+Shift+D shows it.
@@ -26,6 +27,7 @@
     { id: "kernels", icon: Package, label: $_("app.tabs.kernels.label"), title: $_("app.tabs.kernels.title") },
     { id: "installed", icon: HardDrive, label: $_("app.tabs.installed.label"), title: $_("app.tabs.installed.title") },
     { id: "secureboot", icon: ShieldCheck, label: $_("app.tabs.secureboot.label"), title: $_("app.tabs.secureboot.title") },
+    { id: "eac", icon: Gamepad2, label: $_("app.tabs.eac.label"), title: $_("app.tabs.eac.title") },
     ...(batchVisible
       ? [{ id: "batch", icon: Layers, label: $_("app.tabs.batch.label"), title: $_("app.tabs.batch.title") }]
       : []),
@@ -36,12 +38,17 @@
     kernels: SoplosKernels,
     installed: Installed,
     secureboot: SecureBoot,
+    eac: Eac,
     batch: Batch,
   };
 
   let active = "build";
   let appVersion = "";
   let running = "";
+  let envInfo: {
+    desktopEnvironment: string;
+    displayProtocol: string;
+  } | null = null;
 
   // While something is being built, the strip along the bottom says where it is
   // and what the build says now, in every page but the ones that already show it.
@@ -75,6 +82,11 @@
         running = await api.invoke<string>("get_running_kernel");
       } catch {
         running = "";
+      }
+      try {
+        envInfo = await api.invoke("get_environment_info");
+      } catch {
+        envInfo = null;
       }
       try {
         const win = getCurrentWindow();
@@ -120,7 +132,8 @@
       return;
     }
     // Ctrl+Tab and Ctrl+Shift+Tab: the next and the previous page, as in the other programs.
-    if (e.ctrlKey && !e.altKey && e.key === "Tab") {
+    // On X11/WebKitGTK, Shift+Tab can arrive as ISO_Left_Tab, so match e.code too.
+    if (e.ctrlKey && !e.altKey && (e.key === "Tab" || e.key === "ISO_Left_Tab" || e.code === "Tab")) {
       e.preventDefault();
       const i = tabs.findIndex((t) => t.id === active);
       const next = (i + (e.shiftKey ? -1 : 1) + tabs.length) % tabs.length;
@@ -144,27 +157,24 @@
   }
 </script>
 
-<svelte:window on:keydown={handleKeydown} />
+<svelte:window on:keydown|capture={handleKeydown} />
 
 <div class="relative flex h-screen overflow-hidden bg-dark {frameless && !maximized ? 'window-card' : ''}">
-  <Sidebar {tabs} active={activeTab.id} onSelect={select} {appVersion} />
+  <Sidebar {tabs} active={activeTab.id} onSelect={select} {appVersion} {envInfo} />
 
   {#if frameless}
     <div class="absolute right-2 top-[5px] z-40"><WindowControls {maximized} /></div>
   {/if}
 
   <div class="flex-1 flex flex-col overflow-hidden min-w-0">
-    <!-- Every page opens with the hero and has no header: the strip over it
-         holds the window buttons and moves the window. -->
-    {#if frameless}
-      <div class="h-7 shrink-0" data-tauri-drag-region></div>
-    {/if}
-    <div id="main-scroll" class="content-scroll flex-1 overflow-y-auto p-7 {frameless ? 'pt-0' : ''}">
-      <Hero
-        title={activeTab.id === "build" ? $_("build.title") : activeTab.title}
-        description={$_(`${activeTab.id}.description`)}
-        chip={running ? $_("build.running", { values: { kernel: running } }) : ""}
-      />
+    <!-- The banner stays fixed at the top under the window buttons while the section scrolls under it. -->
+    <Hero
+      title={activeTab.title}
+      description={$_(`${activeTab.id}.description`)}
+      icon={activeTab.icon}
+      chip={running ? $_("build.running", { values: { kernel: running } }) : ""}
+    />
+    <div id="main-scroll" class="content-scroll flex-1 overflow-y-auto px-7 py-6">
       <svelte:component this={ActiveView} />
     </div>
 

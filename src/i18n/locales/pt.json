@@ -1,12 +1,36 @@
 {
   "app": {
-    "window": { "minimize": "Minimizar", "maximize": "Maximizar", "restore": "Restaurar", "close": "Fechar" },
+    "window": {
+      "minimize": "Minimizar",
+      "maximize": "Maximizar",
+      "restore": "Restaurar",
+      "close": "Fechar"
+    },
     "tabs": {
-      "build": { "label": "Compilar", "title": "Compilar um kernel" },
-      "kernels": { "label": "Kernels", "title": "Kernels" },
-      "installed": { "label": "Instalados", "title": "Kernels instalados" },
-      "secureboot": { "label": "Secure Boot", "title": "Secure Boot" },
-      "batch": { "label": "Lote", "title": "Compilação em lote" }
+      "build": {
+        "label": "Compilar",
+        "title": "Compilar um kernel"
+      },
+      "kernels": {
+        "label": "Kernels",
+        "title": "Kernels"
+      },
+      "installed": {
+        "label": "Instalados",
+        "title": "Kernels instalados"
+      },
+      "secureboot": {
+        "label": "Secure Boot",
+        "title": "Secure Boot"
+      },
+      "batch": {
+        "label": "Lote",
+        "title": "Compilação em lote"
+      },
+      "eac": {
+        "label": "Easy Anti-Cheat",
+        "title": "Easy Anti-Cheat"
+      }
     }
   },
   "sidebar": {
@@ -31,14 +55,34 @@
     "description": "Baixe um kernel, adicione os patches que quiser, compile-o e instale-o ao lado do que você usa agora.",
     "running": "Em uso agora: {kernel}",
     "batchRunning": "Está a compilar-se um lote de kernels. Acompanha-se na página Lote, que Ctrl+Shift+D mostra.",
-    "steps": { "goal": "Objetivo", "version": "Versão", "computer": "O seu computador", "recipe": "Receita" },
+    "steps": {
+      "goal": "Objetivo",
+      "version": "Versão",
+      "computer": "O seu computador",
+      "recipe": "Receita"
+    },
     "goal": {
       "question": "Para que vai usar este computador?",
-      "gaming": { "title": "Jogos", "text": "Baixa latência e o máximo de desempenho para jogar." },
-      "audio": { "title": "Áudio e vídeo", "text": "Trabalho em tempo real sem cortes: música, edição e transmissões." },
-      "minimal": { "title": "Escritório e uso diário", "text": "Um kernel leve que poupa recursos, bom para computadores antigos." },
-      "optimized": { "title": "Um pouco de tudo", "text": "O programa olha para o seu hardware e inclui o que ele precisa." },
-      "stock": { "title": "Não tenho a certeza", "text": "O kernel padrão do Soplos, sem alterações. Uma escolha segura." }
+      "gaming": {
+        "title": "Jogos",
+        "text": "Baixa latência e o máximo de desempenho para jogar."
+      },
+      "audio": {
+        "title": "Áudio e vídeo",
+        "text": "Trabalho em tempo real sem cortes: música, edição e transmissões."
+      },
+      "minimal": {
+        "title": "Escritório e uso diário",
+        "text": "Um kernel leve que poupa recursos, bom para computadores antigos."
+      },
+      "optimized": {
+        "title": "Um pouco de tudo",
+        "text": "O programa olha para o seu hardware e inclui o que ele precisa."
+      },
+      "stock": {
+        "title": "Não tenho a certeza",
+        "text": "O kernel padrão do Soplos, sem alterações. Uma escolha segura."
+      }
     },
     "version": {
       "question": "Que kernel quer?",
@@ -83,11 +127,26 @@
       "nameHint": "Letras, números, pontos, hífenes e sublinhados, até 40.",
       "patches": "Patches",
       "patch": {
-        "bore": { "name": "BORE", "text": "Um escalonador que responde mais depressa ao que faz." },
-        "rt": { "name": "PREEMPT_RT", "text": "Tempo real: as tarefas nunca ficam à espera. Para áudio e vídeo." },
-        "zen": { "name": "Zen", "text": "Ajustes para o ambiente de trabalho e para os jogos." },
-        "ntsync": { "name": "NTSYNC", "text": "Ajuda os jogos do Wine e do Proton. Precisa de kernel 6.14 ou mais recente." },
-        "x3d": { "name": "X3D V-Cache", "text": "Para processadores AMD X3D: mantém os jogos nos núcleos com a cache extra." }
+        "bore": {
+          "name": "BORE",
+          "text": "Um escalonador que responde mais depressa ao que faz."
+        },
+        "rt": {
+          "name": "PREEMPT_RT",
+          "text": "Tempo real: as tarefas nunca ficam à espera. Para áudio e vídeo."
+        },
+        "zen": {
+          "name": "Zen",
+          "text": "Ajustes para o ambiente de trabalho e para os jogos."
+        },
+        "ntsync": {
+          "name": "NTSYNC",
+          "text": "Ajuda os jogos do Wine e do Proton. Precisa de kernel 6.14 ou mais recente."
+        },
+        "x3d": {
+          "name": "X3D V-Cache",
+          "text": "Para processadores AMD X3D: mantém os jogos nos núcleos com a cache extra."
+        }
       },
       "yes": "Sim",
       "no": "Não",
@@ -157,7 +216,11 @@
       "ramValue": "{value} GB",
       "advice": "Escolha um kernel com este nível de arquitetura ou com um inferior."
     },
-    "filters": { "profile": "Perfil", "level": "Nível", "all": "Todos" },
+    "filters": {
+      "profile": "Perfil",
+      "level": "Nível",
+      "all": "Todos"
+    },
     "list": {
       "title": "Kernels do Soplos",
       "loading": "Lendo o repositório...",
@@ -189,8 +252,14 @@
     "debian": {
       "title": "Debian",
       "description": "Os kernels oficiais do Debian.",
-      "standard": { "name": "Debian padrão", "description": "O kernel habitual do Debian para computadores de 64 bits." },
-      "rt": { "name": "Debian tempo real", "description": "O kernel PREEMPT_RT do Debian, para áudio e trabalhos que não podem esperar." },
+      "standard": {
+        "name": "Debian padrão",
+        "description": "O kernel habitual do Debian para computadores de 64 bits."
+      },
+      "rt": {
+        "name": "Debian tempo real",
+        "description": "O kernel PREEMPT_RT do Debian, para áudio e trabalhos que não podem esperar."
+      },
       "removeText": "O pacote que acompanha o kernel mais novo do Debian é removido. Os kernels já instalados ficam até você os remover na página Instalados."
     },
     "xanmod": {
@@ -199,10 +268,22 @@
       "brokenRepo": "Um arquivo antigo do repositório do XanMod estraga as atualizações deste computador.",
       "repair": "Reparar",
       "tooOld": "Este processador é antigo demais para este kernel.",
-      "main": { "name": "Principal", "description": "O kernel estável mais novo do XanMod." },
-      "rt": { "name": "Tempo real", "description": "XanMod com escalonamento em tempo real." },
-      "edge": { "name": "Edge", "description": "O kernel mais novo do XanMod, para quem gosta de testar." },
-      "lts": { "name": "LTS", "description": "XanMod com suporte de longo prazo." },
+      "main": {
+        "name": "Principal",
+        "description": "O kernel estável mais novo do XanMod."
+      },
+      "rt": {
+        "name": "Tempo real",
+        "description": "XanMod com escalonamento em tempo real."
+      },
+      "edge": {
+        "name": "Edge",
+        "description": "O kernel mais novo do XanMod, para quem gosta de testar."
+      },
+      "lts": {
+        "name": "LTS",
+        "description": "XanMod com suporte de longo prazo."
+      },
       "removeText": "O kernel e os seus cabeçalhos são removidos, exceto o que você está usando agora."
     },
     "liquorix": {
@@ -247,7 +328,14 @@
     "restart": "Reiniciar agora",
     "restartTitle": "Reiniciar o computador?",
     "restartText": "Guarde antes o seu trabalho. O computador reinicia logo.",
-    "steps": { "check": "Verificar", "key": "Criar chave", "enroll": "Confiar na chave", "dkms": "Chave dos drivers", "sign": "Assinar kernels", "enable": "Ativar" },
+    "steps": {
+      "check": "Verificar",
+      "key": "Criar chave",
+      "enroll": "Confiar na chave",
+      "dkms": "Chave dos drivers",
+      "sign": "Assinar kernels",
+      "enable": "Ativar"
+    },
     "auto": {
       "title": "Manter assinado",
       "text": "Quando uma atualização substitui um kernel ou o carregador de arranque, o novo ficheiro não tem a sua assinatura e o computador não arrancaria com o Secure Boot ativado. Isto assina-os por si depois de cada atualização.",
@@ -312,9 +400,16 @@
       "certTitle": "O seu certificado no firmware",
       "certText": "O Limine não usa shim, por isso o firmware tem de confiar no seu certificado na sua própria base de dados. Copie-o para a partição de arranque e adicione-o nas definições do firmware, normalmente em Secure Boot, Key Management, db, Append ou Enroll.",
       "exportCert": "Copiar o meu certificado para a partição de arranque",
-      "exported": "Copiado para {path}"
+      "exported": "Copiado para {path}",
+      "disable": "Remover reforço do Limine"
     },
-    "signer": { "debian": "Assinado pelo Debian", "own": "Assinado com a sua chave", "microsoft": "Assinado pela Microsoft", "other": "Assinado por outra pessoa", "none": "Não assinado" },
+    "signer": {
+      "debian": "Assinado pelo Debian",
+      "own": "Assinado com a sua chave",
+      "microsoft": "Assinado pela Microsoft",
+      "other": "Assinado por outra pessoa",
+      "none": "Não assinado"
+    },
     "chain": {
       "title": "Este computador arrancaria com o Secure Boot ativado?",
       "shim": "o shim está junto ao carregador de arranque",
@@ -353,7 +448,9 @@
       "blue3": "Digite a senha que inventou.",
       "blue4": "Escolha Reboot.",
       "password": "Invente uma senha com pelo menos 8 caracteres. Você precisa dela uma vez, no reinício.",
-      "register": "Registar a chave"
+      "register": "Registar a chave",
+      "dbText": "Este carregador inicia diretamente pelo firmware sem shim, portanto o seu certificado deve ser adicionado ao banco de dados (db) do firmware. Copie-o para a partição de inicialização e adicione-o nas configurações do firmware (Secure Boot → Key Management → db → Append ou Enroll).",
+      "dbUnknown": "O Linux não consegue ler o banco de dados do firmware neste computador. Depois de adicionar o certificado nas configurações do firmware, você pode avançar para a próxima etapa."
     },
     "dkms": {
       "text": "Os drivers que se compilam para cada kernel, como o da NVIDIA, são assinados com uma chave própria. O firmware também tem de confiar nela, ou não carregam com o Secure Boot ativado.",
@@ -473,5 +570,63 @@
     "cancelledTitle": "A fila foi cancelada",
     "cancelledText": "Tinham terminado {n} kernels antes.",
     "again": "Nova fila"
+  },
+  "eac": {
+    "description": "Modo de arranque provisório usando o kernel assinado do Debian para o Easy Anti-Cheat Linux v2.",
+    "provisionalNote": "Modo provisório: usa o kernel assinado e o shim do Debian para o Easy Anti-Cheat Linux v2 sem alterar o seu arranque normal do Soplos. Válido para GPUs AMD e Intel.",
+    "warnings": {
+      "legacy": "Este computador arranca em modo BIOS legado. O Easy Anti-Cheat v2 requer UEFI e Secure Boot.",
+      "nvidia": "Foi detetada uma GPU NVIDIA. O controlador proprietário da NVIDIA não carrega no modo EAC (assinatura de módulos obrigatória); apenas GPUs AMD e Intel funcionam aqui.",
+      "personalMok": "Existem chaves MOK pessoais registadas no firmware. A Epic Games rejeita chaves MOK pessoais: reponha-as com \"sudo mokutil --reset\" antes de jogar."
+    },
+    "status": {
+      "title": "Estado atual",
+      "mode": "Arranque EAC",
+      "configured": "Configurado",
+      "notConfigured": "Não configurado",
+      "debianKernel": "Kernel do Debian",
+      "missingKernel": "Não instalado (linux-image-amd64 será instalado)",
+      "detectedLoader": "Gestor de arranque detetado"
+    },
+    "setup": {
+      "loaderLabel": "Gestor de arranque",
+      "grubNote": "Adiciona uma entrada extra \"Soplos Linux - Easy Anti-Cheat\" ao GRUB sem alterar o seu arranque predefinido.",
+      "launcherNote": "Cria uma entrada separada no firmware (\"Soplos EAC\" com shim + systemd-boot do Debian) usada apenas para reinícios pontuais. O seu gestor normal permanece intacto.",
+      "grubManualBoot": "No GRUB, escolha \"Soplos Linux - Easy Anti-Cheat\" no menu de arranque (ou defina GRUB_DEFAULT=saved para reiniciar diretamente daqui)."
+    },
+    "actions": {
+      "setup": "Configurar arranque EAC",
+      "refresh": "Atualizar arranque EAC",
+      "boot": "Reiniciar em modo EAC",
+      "remove": "Remover modo EAC"
+    },
+    "checks": {
+      "title": "Verificações do arranque atual",
+      "secureBoot": "Secure Boot ativado",
+      "tpm2": "TPM 2.0 presente",
+      "lockdown": "Kernel lockdown em modo integrity",
+      "bpfLsm": "BPF LSM ativo",
+      "sigEnforce": "Assinatura obrigatória de módulos (sig_enforce)",
+      "kexec": "kexec desativado",
+      "btf": "BTF do kernel disponível",
+      "iommu": "IOMMU ativo (sem passthrough)",
+      "noPersonalMok": "Sem chaves MOK pessoais registadas",
+      "debianKernel": "Kernel oficial do Debian em execução",
+      "normalBootHint": "Está atualmente no seu arranque normal do Soplos. Reinicie em modo EAC para verificar todos os requisitos."
+    },
+    "confirm": {
+      "setupTitle": "Configurar arranque Easy Anti-Cheat?",
+      "setupBody": "Configura a entrada \"Soplos EAC\" para {loader} usando o kernel assinado do Debian e os parâmetros EACv2.",
+      "willInstallDebian": "Não foi encontrado nenhum kernel do Debian assinado: linux-image-amd64 será instalado automaticamente.",
+      "bootTitle": "Reiniciar em modo Easy Anti-Cheat?",
+      "bootBody": "Guarde o seu trabalho primeiro. O computador irá reiniciar uma vez em \"Soplos EAC\" e voltará ao arranque normal no reinício seguinte.",
+      "removeTitle": "Remover modo Easy Anti-Cheat?",
+      "removeBody": "Remove a entrada \"Soplos EAC\", os hooks e os ficheiros EFI. O pacote do kernel do Debian é mantido, a menos que o remova manualmente."
+    },
+    "errors": {
+      "setup": "Não foi possível configurar o modo EAC",
+      "boot": "Não foi possível reiniciar em modo EAC",
+      "remove": "Não foi possível remover o modo EAC"
+    }
   }
 }

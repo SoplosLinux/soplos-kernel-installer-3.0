@@ -14,12 +14,28 @@
   export let active: string;
   export let onSelect: (id: string) => void;
   export let appVersion: string = "";
+  export let envInfo: { desktopEnvironment: string; displayProtocol: string } | null = null;
 
   const openAbout = getContext<() => void>("openAbout");
 
+  const DE_LABELS: Record<string, string> = {
+    gnome: "GNOME",
+    kde: "Plasma",
+    xfce: "Xfce",
+    unknown: "",
+  };
+  const PROTO_LABELS: Record<string, string> = {
+    wayland: "Wayland",
+    x11: "X11",
+    unknown: "",
+  };
+
+  $: deLabel = envInfo ? (DE_LABELS[envInfo.desktopEnvironment] ?? envInfo.desktopEnvironment) : "";
+  $: protoLabel = envInfo ? (PROTO_LABELS[envInfo.displayProtocol] ?? "") : "";
+  $: envLabel = [deLabel, protoLabel].filter(Boolean).join(" · ");
   // "3.0.0-1-beta" -> "3.0.0-beta", "3.0.0-1" -> "3.0.0": never show the Debian revision in the footer.
   $: cleanVersion = appVersion.replace(/-\d+(?=-|$)/, "");
-  $: footerLabel = cleanVersion || "Soplos Kernel Installer";
+  $: footerLabel = [envLabel, cleanVersion].filter(Boolean).join(" · ") || "Soplos Kernel Installer";
 </script>
 
 <aside class="w-[230px] shrink-0 flex flex-col pt-[18px] px-[10px] pb-2 bg-panel border-r border-border" data-tauri-drag-region>

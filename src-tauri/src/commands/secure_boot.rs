@@ -157,6 +157,9 @@ pub struct SecureBootState {
     /// The certificate was copied to the boot partition.
     pub cert_exported: bool,
     pub cert_path: String,
+    /// Whether the user's certificate is in the firmware's own `db` database
+    /// (needed for bootloaders without shim, like Limine or direct systemd-boot).
+    pub db_trusted: Option<bool>,
     /// The version of GRUB that is installed, e.g. "2.14-5".
     pub grub_version: Option<String>,
     pub chain: Chain,
@@ -266,23 +269,30 @@ pub fn inspect_esp(own_cert: Option<&Path>, grub_version: Option<&str>, sbsign: 
         .into_iter()
         .map(|b: Bootloader| LoaderState {
             version: b.files.iter().find(|f| f.active).or_else(|| b.files.first()).and_then(|f| loader_version(&b.id, &f.path, grub_version)),
-            id: b.id,
+            id: b.id.clone(),
             active: b.active,
             files: b
                 .files
                 .into_iter()
                 .map(|f| {
+                    let shim = bootloader::shim_in(esp, &f.dir);
                     let signer = if sbsign { signer_of(Path::new(&f.path), own_cert) } else { Signer::None };
-                    LoaderFile { shim: bootloader::shim_in(esp, &f.dir), path: f.path, dir: f.dir, active: f.active, signer: signer.as_str().to_string(), trusted: signer.is_trusted() }
+                    // Without shim, the firmware only trusts the user's own key in db, not Debian's key.
+                    let trusted = if shim { signer.is_trusted() } else { signer == Signer::Own };
+                    LoaderFile { shim, path: f.path, dir: f.dir, active: f.active, signer: signer.as_str().to_string(), trusted }
                 })
                 .collect(),
         })
         .collect();
+    let sd_no_shim = bootloaders
+        .iter()
+        .any(|b| b.id == "systemd-boot" && b.files.iter().any(|f| !f.shim));
     let payloads: Vec<PayloadSigning> = bootloader::payloads_in(&[esp, Path::new("/boot")])
         .into_iter()
         .map(|path| {
             let signer = if sbsign { signer_of(&path, own_cert) } else { Signer::None };
-            PayloadSigning { path: path.to_string_lossy().to_string(), signer: signer.as_str().to_string(), trusted: signer.is_trusted() }
+            let trusted = if sd_no_shim { signer == Signer::Own } else { signer.is_trusted() };
+            PayloadSigning { path: path.to_string_lossy().to_string(), signer: signer.as_str().to_string(), trusted }
         })
         .collect();
     let limine = bootloaders.iter().find(|l| l.id == "limine").map(|l| {
@@ -405,6 +415,7 @@ pub fn get_secure_boot_state() -> SecureBootState {
         limine,
         cert_exported,
         cert_path: cert_path.to_string_lossy().to_string(),
+        db_trusted,
         grub_version,
         chain,
     }
@@ -653,6 +664,12 @@ pub fn sb_sign_boot(app: AppHandle) -> Result<(), String> {
 #[tauri::command(async)]
 pub fn sb_limine_refresh(app: AppHandle) -> Result<(), String> {
     privileged::run_as_root(&[Op::LimineRefresh], emit_line(&app))
+}
+
+/// Limine: reverts hardening (strips hashes and restores clean binaries).
+#[tauri::command(async)]
+pub fn sb_limine_disable(app: AppHandle) -> Result<(), String> {
+    privileged::run_as_root(&[Op::LimineDisable], emit_line(&app))
 }
 
 /// Copies the certificate to the boot partition.

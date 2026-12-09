@@ -92,6 +92,7 @@
     limine: LimineState | null;
     certExported: boolean;
     certPath: string;
+    dbTrusted: boolean | null;
     grubVersion: string | null;
     chain: Chain;
   }
@@ -108,15 +109,31 @@
   let dialog: "restart" | "delete" | "reset" | null = null;
   let showKeys = false;
 
+  $: checkedLoader = state ? state.chain.bootloader : null;
+  $: activeLoader = state
+    ? state.bootloaders.find((l) => l.active) ?? (state.bootloaders.length === 1 ? state.bootloaders[0] : null)
+    : null;
+  $: activeShim = activeLoader
+    ? (activeLoader.files.some((f) => f.active) ? activeLoader.files.filter((f) => f.active) : activeLoader.files).every((f) => f.shim)
+    : false;
+  // Limine and direct systemd-boot (without shim) rely on the firmware's own db, not MOK.
+  $: usesFirmwareDb = checkedLoader === "limine" || (checkedLoader === "systemd-boot" && !activeShim);
+
   // What each key is doing right now, in words.
   $: ownKeyStatus = state
     ? !state.keysExist
       ? "none"
-      : state.enrolled
-        ? "trusted"
-        : state.enrollRequested
-          ? "waiting"
-          : "notTrusted"
+      : usesFirmwareDb
+        ? state.dbTrusted === true
+          ? "trusted"
+          : state.certExported
+            ? "waiting"
+            : "notTrusted"
+        : state.enrolled
+          ? "trusted"
+          : state.enrollRequested
+            ? "waiting"
+            : "notTrusted"
     : "none";
   $: dkmsKeyStatus = state
     ? !state.dkmsKeyExists
@@ -131,11 +148,12 @@
   // Who signed a file can only be read with sbverify: without it nothing is known.
   $: signersKnown = state ? state.sbsign : false;
   $: tools = state ? state.mokutil && state.openssl && state.sbsign : false;
+  $: enrollDone = state ? (usesFirmwareDb ? state.dbTrusted === true : state.enrolled) : false;
   $: steps = state
     ? [
         { id: "check", done: state.efi && tools },
         { id: "key", done: state.keysExist },
-        { id: "enroll", done: state.enrolled },
+        { id: "enroll", done: enrollDone },
         ...(state.dkmsModules ? [{ id: "dkms", done: state.dkmsEnrolled }] : []),
         { id: "sign", done: signDone },
         { id: "enable", done: state.secureBootEnabled },
@@ -144,12 +162,13 @@
   $: blocked = state ? !state.efi : true;
   $: unsigned = state ? state.kernels.filter((k) => !k.trusted) : [];
   // What the signing step is about depends on the bootloader that starts the computer.
-  $: checkedLoader = state ? state.chain.bootloader : null;
   $: signDone = state
     ? signersKnown && state.chain.items.length > 0 && state.chain.items.filter((i) => ["loader", "kernels", "payloads"].includes(i.id)).every((i) => i.status === "ok")
     : false;
   $: needsSigning = state
-    ? state.bootloaders.some((l) => l.files.some((f) => !f.trusted)) || state.payloads.some((p) => !p.trusted)
+    ? state.bootloaders.some((l) => l.id !== "limine" && l.files.some((f) => !f.trusted)) ||
+      state.payloads.some((p) => !p.trusted) ||
+      (checkedLoader !== "limine" && state.bootloaders.some((l) => l.id === "limine" && l.files.some((f) => !f.trusted)))
     : false;
   // Something is signed with the key of the user, so an update would undo it.
   $: ownSigned = state
@@ -202,6 +221,7 @@
   const sign = (releases: string[]) => perform(() => api.invoke("sb_sign", { releases }), $_("secureboot.errors.sign"));
   const signBoot = () => perform(() => api.invoke("sb_sign_boot"), $_("secureboot.errors.sign"));
   const refreshLimine = () => perform(() => api.invoke("sb_limine_refresh"), $_("secureboot.errors.limine"));
+  const disableLimine = () => perform(() => api.invoke("sb_limine_disable"), $_("secureboot.errors.limine"));
   const exportCert = () => perform(() => api.invoke("sb_export_cert"), $_("secureboot.errors.cert"));
   const setAutoSign = (enabled: boolean) => perform(() => api.invoke("sb_set_auto_sign", { enabled }), $_("secureboot.errors.auto"));
 
@@ -362,32 +382,54 @@
           {#if !state.openssl}<p class="text-[0.78rem] text-text-muted mt-2">{$_("secureboot.key.needTools")}</p>{/if}
         {/if}
       {:else if selected === "enroll"}
-        <p class="text-[0.85rem] text-text mb-3">{$_("secureboot.enroll.text")}</p>
-        {#if state.enrolled}
-          <p class="text-[0.85rem] text-text-bright">{$_("secureboot.enroll.done")}</p>
-        {:else if state.enrollRequested}
-          <p class="text-[0.85rem] text-text-bright mb-2">{$_("secureboot.enroll.pendingTitle")}</p>
-          <ol class="list-decimal pl-5 text-[0.85rem] text-text flex flex-col gap-1 mb-3">
-            <li>{$_("secureboot.enroll.blue1")}</li>
-            <li>{$_("secureboot.enroll.blue2")}</li>
-            <li>{$_("secureboot.enroll.blue3")}</li>
-            <li>{$_("secureboot.enroll.blue4")}</li>
-          </ol>
-          <button class={primary} disabled={$busy} on:click={() => (dialog = "restart")}>{$_("secureboot.restart")}</button>
-        {:else if !state.keysExist}
-          <p class="text-[0.85rem] text-text-muted">{$_("secureboot.needKey")}</p>
+        {#if usesFirmwareDb}
+          <p class="text-[0.85rem] text-text mb-3">{$_("secureboot.enroll.dbText")}</p>
+          {#if state.dbTrusted === true}
+            <p class="text-[0.85rem] text-text-bright">{$_("secureboot.enroll.done")}</p>
+          {:else if !state.keysExist}
+            <p class="text-[0.85rem] text-text-muted">{$_("secureboot.needKey")}</p>
+          {:else}
+            <div class="flex flex-wrap items-center gap-2 mb-3">
+              <button class={primary} disabled={$busy || blocked} on:click={exportCert}>{$_("secureboot.limine.exportCert")}</button>
+              {#if state.certExported}
+                <button class={secondary} disabled={$busy} on:click={() => (dialog = "restart")}>{$_("secureboot.restart")}</button>
+              {/if}
+            </div>
+            {#if state.certExported}
+              <p class="text-[0.78rem] text-primary mb-2 break-all select-text">{$_("secureboot.limine.exported", { values: { path: state.certPath } })}</p>
+            {/if}
+            {#if state.dbTrusted === null}
+              <p class="text-[0.78rem] text-text-muted">{$_("secureboot.enroll.dbUnknown")}</p>
+            {/if}
+          {/if}
         {:else}
-          <p class="text-[0.85rem] text-text mb-2">{$_("secureboot.enroll.password")}</p>
-          <PasswordForm submitLabel={$_("secureboot.enroll.register")} disabled={$busy || blocked || !state.mokutil} onSubmit={(pw) => enroll("kernel", pw)} />
+          <p class="text-[0.85rem] text-text mb-3">{$_("secureboot.enroll.text")}</p>
+          {#if state.enrolled}
+            <p class="text-[0.85rem] text-text-bright">{$_("secureboot.enroll.done")}</p>
+          {:else if state.enrollRequested}
+            <p class="text-[0.85rem] text-text-bright mb-2">{$_("secureboot.enroll.pendingTitle")}</p>
+            <ol class="list-decimal pl-5 text-[0.85rem] text-text flex flex-col gap-1 mb-3">
+              <li>{$_("secureboot.enroll.blue1")}</li>
+              <li>{$_("secureboot.enroll.blue2")}</li>
+              <li>{$_("secureboot.enroll.blue3")}</li>
+              <li>{$_("secureboot.enroll.blue4")}</li>
+            </ol>
+            <button class={primary} disabled={$busy} on:click={() => (dialog = "restart")}>{$_("secureboot.restart")}</button>
+          {:else if !state.keysExist}
+            <p class="text-[0.85rem] text-text-muted">{$_("secureboot.needKey")}</p>
+          {:else}
+            <p class="text-[0.85rem] text-text mb-2">{$_("secureboot.enroll.password")}</p>
+            <PasswordForm submitLabel={$_("secureboot.enroll.register")} disabled={$busy || blocked || !state.mokutil} onSubmit={(pw) => enroll("kernel", pw)} />
+          {/if}
+          <details class="mt-5">
+            <summary class="cursor-pointer text-[0.82rem] text-text-muted hover:text-text-bright">{$_("secureboot.advanced.title")}</summary>
+            <div class="mt-2">
+              <p class="text-[0.85rem] font-semibold text-text-bright">{$_("secureboot.advanced.reset")}</p>
+              <p class="text-[0.8rem] text-text-muted mb-2">{$_("secureboot.advanced.resetText")}</p>
+              <button class={secondary} disabled={$busy || !state.mokutil} on:click={() => (dialog = "reset")}>{$_("secureboot.advanced.reset")}</button>
+            </div>
+          </details>
         {/if}
-        <details class="mt-5">
-          <summary class="cursor-pointer text-[0.82rem] text-text-muted hover:text-text-bright">{$_("secureboot.advanced.title")}</summary>
-          <div class="mt-2">
-            <p class="text-[0.85rem] font-semibold text-text-bright">{$_("secureboot.advanced.reset")}</p>
-            <p class="text-[0.8rem] text-text-muted mb-2">{$_("secureboot.advanced.resetText")}</p>
-            <button class={secondary} disabled={$busy || !state.mokutil} on:click={() => (dialog = "reset")}>{$_("secureboot.advanced.reset")}</button>
-          </div>
-        </details>
       {:else if selected === "dkms"}
         <p class="text-[0.85rem] text-text mb-3">{$_("secureboot.dkms.text")}</p>
         {#if state.dkmsEnrolled}
@@ -479,19 +521,26 @@
                       <p class="text-[0.8rem] text-text-muted">{$_("secureboot.limine.noConfig")}</p>
                     {/if}
                     {#if !state.limine.tool}<p class="text-[0.78rem] text-warning mt-1">{$_("secureboot.limine.needTool")}</p>{/if}
-                    <button
-                      class="{primary} mt-3"
-                      disabled={$busy || blocked || !state.keysExist || !state.limine.tool || !state.limine.configPath || !tools}
-                      on:click={refreshLimine}
-                    >
-                      {$_("secureboot.limine.refresh")}
-                    </button>
+                    <div class="flex flex-wrap gap-2 mt-3">
+                      <button
+                        class={primary}
+                        disabled={$busy || blocked || !state.keysExist || !state.limine.tool || !state.limine.configPath || !tools}
+                        on:click={refreshLimine}
+                      >
+                        {$_("secureboot.limine.refresh")}
+                      </button>
+                      {#if state.limine.hardened || state.limine.matching > 0 || state.limine.enrolled}
+                        <button class={secondary} disabled={$busy || blocked || !state.limine.tool} on:click={disableLimine}>
+                          {$_("secureboot.limine.disable")}
+                        </button>
+                      {/if}
+                    </div>
 
                     <p class="text-[0.85rem] font-semibold text-text-bright mt-4 mb-1">{$_("secureboot.limine.certTitle")}</p>
                     <p class="text-[0.8rem] text-text mb-2">{$_("secureboot.limine.certText")}</p>
                     <button class={secondary} disabled={$busy || blocked || !state.keysExist} on:click={exportCert}>{$_("secureboot.limine.exportCert")}</button>
                     {#if state.certExported}
-                      <p class="text-[0.75rem] text-text-muted mt-1 break-all select-text">{$_("secureboot.limine.exported", { values: { path: state.certPath } })}</p>
+                      <p class="text-[0.75rem] text-primary mt-1 break-all select-text">{$_("secureboot.limine.exported", { values: { path: state.certPath } })}</p>
                     {/if}
                   </div>
                 {/if}

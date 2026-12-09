@@ -118,9 +118,13 @@ pub fn reset(secret: &mut Option<String>) -> Result<(), String> {
 }
 
 pub(crate) fn sign(key: &Path, cert: &Path, file: &Path) -> Result<(), String> {
-    // A file the firmware already trusts is left as it is: Debian signs its
-    // own kernels and bootloader, and a second signature would add nothing.
-    if signer_of(file, Some(cert)).is_trusted() {
+    sign_with_policy(key, cert, file, true)
+}
+
+pub(crate) fn sign_with_policy(key: &Path, cert: &Path, file: &Path, trust_debian: bool) -> Result<(), String> {
+    let signer = signer_of(file, Some(cert));
+    let already_ok = if trust_debian { signer.is_trusted() } else { signer == Signer::Own };
+    if already_ok {
         println!("{} is already signed", file.display());
         flush();
         return Ok(());
@@ -181,16 +185,47 @@ pub(crate) fn boot_targets() -> Vec<PathBuf> {
     targets
 }
 
-/// Signs what the firmware does not trust yet. A file that is already signed
-/// by Debian or with the key is left as it is.
+/// Signs what the firmware does not trust yet. When `shim` is not used
+/// (direct systemd-boot or Limine), Debian's signature is not in the firmware
+/// `db`, so Debian-signed binaries are also signed with the user's key.
 pub fn sign_boot_files(uid: u32) -> Result<(), String> {
     let (key, cert) = signing_keys(uid)?;
     let targets = boot_targets();
     if targets.is_empty() {
         return Err("No kernel or bootloader was found".to_string());
     }
+    let esp = Path::new(bootloader::ESP);
+    let loaders = bootloader::detect();
+    let direct_no_shim: Vec<PathBuf> = loaders
+        .iter()
+        .flat_map(|b| b.files.iter())
+        .filter(|f| !bootloader::shim_in(esp, &f.dir))
+        .map(|f| PathBuf::from(&f.path))
+        .collect();
+    let sd_without_shim = loaders
+        .iter()
+        .any(|b| b.id == "systemd-boot" && b.files.iter().any(|f| !bootloader::shim_in(esp, &f.dir)));
+    let payloads = if sd_without_shim { bootloader::payloads_in(&[esp, Path::new("/boot")]) } else { Vec::new() };
+
+    let hardened = crate::limine::hardening_on();
+    let limine_files: Vec<PathBuf> = if hardened {
+        loaders
+            .iter()
+            .filter(|b| b.id == "limine")
+            .flat_map(|b| b.files.iter().map(|f| PathBuf::from(&f.path)))
+            .collect()
+    } else {
+        Vec::new()
+    };
     for file in targets {
-        sign(&key, &cert, &file)?;
+        if limine_files.contains(&file) {
+            continue;
+        }
+        let trust_debian = !direct_no_shim.contains(&file) && !payloads.contains(&file);
+        sign_with_policy(&key, &cert, &file, trust_debian)?;
+    }
+    if hardened && !limine_files.is_empty() {
+        crate::limine::refresh(uid)?;
     }
     Ok(())
 }

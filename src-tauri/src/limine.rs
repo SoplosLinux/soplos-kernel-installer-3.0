@@ -59,18 +59,23 @@ pub struct Counts {
     pub unresolved: u32,
 }
 
-const PATH_KEYS: [&str; 4] = ["path", "kernel_path", "module_path", "dtb_path"];
+const PATH_KEYS: [&str; 6] = ["path", "kernel_path", "module_path", "dtb_path", "wallpaper", "term_wallpaper"];
 
 // The lines that name a file Limine loads and has to check. An entry that
 // chainloads another EFI program or a BIOS one is left out: the firmware
 // verifies those itself.
+fn is_entry_header(line: &str) -> bool {
+    let trimmed = line.trim_start();
+    trimmed.starts_with('/') || trimmed.starts_with("+/")
+}
+
 fn hashable_lines(text: &str) -> Vec<(usize, String)> {
     let lines: Vec<&str> = text.lines().collect();
     let mut found = Vec::new();
     let mut start = 0;
     while start <= lines.len() {
         // One block: from an entry line up to the next one.
-        let end = (start + 1..lines.len()).find(|&i| lines[i].trim_start().starts_with('/')).unwrap_or(lines.len());
+        let end = (start + 1..lines.len()).find(|&i| is_entry_header(lines[i])).unwrap_or(lines.len());
         let block = &lines[start.min(lines.len())..end];
         let protocol = block
             .iter()
@@ -133,6 +138,24 @@ pub fn process(text: &str, hash_of: &dyn Fn(&Resource) -> Option<String>, write:
         out.push('\n');
     }
     (out, counts)
+}
+
+/// Removes `#<hash>` suffixes from all hashable lines of a `limine.conf`.
+pub fn strip_hashes(text: &str) -> String {
+    let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+    for (idx, value) in hashable_lines(text) {
+        let line = &lines[idx];
+        let trimmed = line.trim_start();
+        let indent = &line[..line.len() - trimmed.len()];
+        let key = trimmed.split_once(':').map(|(k, _)| k.trim()).unwrap_or("path");
+        let (base, _) = split_hash(value.as_str());
+        lines[idx] = format!("{indent}{key}: {base}");
+    }
+    let mut out = lines.join("\n");
+    if text.ends_with('\n') {
+        out.push('\n');
+    }
+    out
 }
 
 // ── Which file a path is ─────────────────────────────────────────────────────
@@ -276,16 +299,18 @@ fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
 }
 
 /// Gives every file of the configuration its hash, enrols the hash of the
-/// configuration in a fresh copy of the Limine binary, signs it and puts it in
-/// place. The copy comes from the files of the package, so it is always
-/// enrolled from a clean binary.
+/// configuration in a fresh copy of every Limine binary on the ESP, signs each
+/// one and puts it in place. The copy comes from the files of the package, so
+/// it is always enrolled from a clean binary.
 pub fn refresh(uid: u32) -> Result<(), String> {
     let (key, cert) = sb::signing_keys(uid)?;
     let loaders = bootloader::detect();
     let limine = loaders.iter().find(|b| b.id == "limine").ok_or("No Limine was found on the boot partition")?;
-    let file = limine.files.iter().find(|f| f.active).or_else(|| limine.files.first()).ok_or("No Limine was found on the boot partition")?;
-    let target = PathBuf::from(&file.path);
-    let (config, root) = find_config(Path::new(bootloader::ESP), Path::new("/boot"), Some(&file.dir)).ok_or("No limine.conf was found")?;
+    if limine.files.is_empty() {
+        return Err("No Limine was found on the boot partition".to_string());
+    }
+    let active = limine.files.iter().find(|f| f.active).or_else(|| limine.files.first()).ok_or("No Limine was found on the boot partition")?;
+    let (config, root) = find_config(Path::new(bootloader::ESP), Path::new("/boot"), Some(&active.dir)).ok_or("No limine.conf was found")?;
 
     println!("Working out the hashes of {}", config.display());
     let text = fs::read_to_string(&config).map_err(|e| e.to_string())?;
@@ -301,28 +326,71 @@ pub fn refresh(uid: u32) -> Result<(), String> {
     }
     let config_hash = b2sum(&config).ok_or("b2sum is not available")?;
 
-    let datadir = Command::new("limine").arg("--print-datadir").output().map_err(|e| format!("limine: {e}"))?;
-    let datadir = PathBuf::from(String::from_utf8_lossy(&datadir.stdout).trim());
+    let datadir_out = Command::new("limine").arg("--print-datadir").output().map_err(|e| format!("limine: {e}"))?;
+    if !datadir_out.status.success() {
+        return Err("limine --print-datadir failed".to_string());
+    }
+    let datadir = PathBuf::from(String::from_utf8_lossy(&datadir_out.stdout).trim());
     let pristine = datadir.join("BOOTX64.EFI");
     if !pristine.is_file() {
         return Err(format!("{} does not exist", pristine.display()));
     }
-    println!("Enrolling the configuration in {}", target.display());
-    let fresh = target.with_extension("efi.new");
-    fs::copy(&pristine, &fresh).map_err(|e| e.to_string())?;
-    let enrolled = Command::new("limine").arg("enroll-config").arg(&fresh).arg(&config_hash).status().map_err(|e| e.to_string())?;
-    if !enrolled.success() {
-        let _ = fs::remove_file(&fresh);
-        return Err("limine enroll-config failed".to_string());
+
+    for file in &limine.files {
+        let target = PathBuf::from(&file.path);
+        println!("Enrolling the configuration in {}", target.display());
+        let fresh = target.with_extension("efi.new");
+        fs::copy(&pristine, &fresh).map_err(|e| e.to_string())?;
+        let enrolled = Command::new("limine").arg("enroll-config").arg(&fresh).arg(&config_hash).status().map_err(|e| e.to_string())?;
+        if !enrolled.success() {
+            let _ = fs::remove_file(&fresh);
+            return Err("limine enroll-config failed".to_string());
+        }
+        if let Err(e) = sb::sign(&key, &cert, &fresh) {
+            let _ = fs::remove_file(&fresh);
+            return Err(e);
+        }
+        fs::rename(&fresh, &target).map_err(|e| e.to_string())?;
     }
-    if let Err(e) = sb::sign(&key, &cert, &fresh) {
-        let _ = fs::remove_file(&fresh);
-        return Err(e);
-    }
-    fs::rename(&fresh, &target).map_err(|e| e.to_string())?;
 
     fs::create_dir_all(MARKER_DIR).map_err(|e| e.to_string())?;
-    fs::write(MARKER, format!("{config_hash}\n{}\n", target.display())).map_err(|e| e.to_string())
+    fs::write(MARKER, format!("{config_hash}\n{}\n", active.path)).map_err(|e| e.to_string())
+}
+
+/// Reverts Limine hardening: removes the marker, strips `#<hash>` from
+/// `limine.conf`, and restores a clean `BOOTX64.EFI` (without `enroll-config`)
+/// on every Limine binary on the ESP.
+pub fn disable() -> Result<(), String> {
+    if Path::new(MARKER).is_file() {
+        fs::remove_file(MARKER).map_err(|e| format!("{MARKER}: {e}"))?;
+    }
+    let loaders = bootloader::detect();
+    if let Some(limine) = loaders.iter().find(|b| b.id == "limine") {
+        let active = limine.files.iter().find(|f| f.active).or_else(|| limine.files.first());
+        if let Some((config, _)) = find_config(Path::new(bootloader::ESP), Path::new("/boot"), active.map(|f| f.dir.as_str())) {
+            let text = fs::read_to_string(&config).map_err(|e| e.to_string())?;
+            let stripped = strip_hashes(&text);
+            if stripped != text {
+                write_atomic(&config, &stripped)?;
+            }
+        }
+        let datadir_out = Command::new("limine").arg("--print-datadir").output().map_err(|e| format!("limine: {e}"))?;
+        if !datadir_out.status.success() {
+            return Err("limine --print-datadir failed".to_string());
+        }
+        let datadir = PathBuf::from(String::from_utf8_lossy(&datadir_out.stdout).trim());
+        let pristine = datadir.join("BOOTX64.EFI");
+        if !pristine.is_file() {
+            return Err(format!("{} does not exist", pristine.display()));
+        }
+        for file in &limine.files {
+            let target = PathBuf::from(&file.path);
+            let fresh = target.with_extension("efi.new");
+            fs::copy(&pristine, &fresh).map_err(|e| e.to_string())?;
+            fs::rename(&fresh, &target).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
 }
 
 /// Whether the user asked for the hardening: the marker is there.
@@ -351,10 +419,10 @@ mod tests {
 
     #[test]
     fn only_the_files_limine_checks_are_hashed() {
-        let text = "timeout: 5\n\n/Debian\n    protocol: linux\n    path: boot():/vmlinuz\n    module_path: boot():/initrd\n    cmdline: root=UUID=x\n\n/Windows\n    protocol: efi\n    path: boot():/EFI/Microsoft/bootmgfw.efi\n\n# comment\n/Other\n    path: boot():/k\n";
+        let text = "timeout: 5\nwallpaper: boot():/splash.png\n\n/Debian\n    protocol: linux\n    path: boot():/vmlinuz\n    module_path: boot():/initrd\n    cmdline: root=UUID=x\n\n/Windows\n    protocol: efi\n    path: boot():/EFI/Microsoft/bootmgfw.efi\n\n# comment\n+/Advanced\n    //Kernel\n    protocol: linux\n    path: boot():/k\n";
         let lines = hashable_lines(text);
         let values: Vec<&str> = lines.iter().map(|(_, v)| v.as_str()).collect();
-        assert_eq!(values, vec!["boot():/vmlinuz", "boot():/initrd", "boot():/k"]);
+        assert_eq!(values, vec!["boot():/splash.png", "boot():/vmlinuz", "boot():/initrd", "boot():/k"]);
     }
 
     #[test]
@@ -370,6 +438,8 @@ mod tests {
         assert!(out.ends_with('\n'));
         let (_, again) = process(&out, &fake, false);
         assert_eq!((again.total, again.matching), (2, 2));
+        let stripped = strip_hashes(&out);
+        assert_eq!(stripped, "/Debian\n    protocol: linux\n    path: boot():/vmlinuz\n    module_path: boot():/initrd\n");
     }
 
     #[test]

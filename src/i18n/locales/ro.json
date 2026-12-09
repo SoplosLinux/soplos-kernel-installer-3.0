@@ -1,12 +1,36 @@
 {
   "app": {
-    "window": { "minimize": "Minimizează", "maximize": "Maximizează", "restore": "Restaurează", "close": "Închide" },
+    "window": {
+      "minimize": "Minimizează",
+      "maximize": "Maximizează",
+      "restore": "Restaurează",
+      "close": "Închide"
+    },
     "tabs": {
-      "build": { "label": "Compilare", "title": "Compilează un kernel" },
-      "kernels": { "label": "Kernele", "title": "Kernele" },
-      "installed": { "label": "Instalate", "title": "Kernele instalate" },
-      "secureboot": { "label": "Secure Boot", "title": "Secure Boot" },
-      "batch": { "label": "Lot", "title": "Compilare în lot" }
+      "build": {
+        "label": "Compilare",
+        "title": "Compilează un kernel"
+      },
+      "kernels": {
+        "label": "Kernele",
+        "title": "Kernele"
+      },
+      "installed": {
+        "label": "Instalate",
+        "title": "Kernele instalate"
+      },
+      "secureboot": {
+        "label": "Secure Boot",
+        "title": "Secure Boot"
+      },
+      "batch": {
+        "label": "Lot",
+        "title": "Compilare în lot"
+      },
+      "eac": {
+        "label": "Easy Anti-Cheat",
+        "title": "Easy Anti-Cheat"
+      }
     }
   },
   "sidebar": {
@@ -31,14 +55,34 @@
     "description": "Descarcă un kernel, adaugă patch-urile dorite, compilează-l și instalează-l lângă cel pe care îl folosești acum.",
     "running": "În uz acum: {kernel}",
     "batchRunning": "Se compilează un lot de kernele. Se urmărește în pagina Lot, pe care o arată Ctrl+Shift+D.",
-    "steps": { "goal": "Scop", "version": "Versiune", "computer": "Calculatorul tău", "recipe": "Rețetă" },
+    "steps": {
+      "goal": "Scop",
+      "version": "Versiune",
+      "computer": "Calculatorul tău",
+      "recipe": "Rețetă"
+    },
     "goal": {
       "question": "Pentru ce vei folosi acest calculator?",
-      "gaming": { "title": "Jocuri", "text": "Latență mică și cea mai mare performanță pentru jocuri." },
-      "audio": { "title": "Audio și video", "text": "Lucru în timp real fără întreruperi: muzică, montaj și transmisii." },
-      "minimal": { "title": "Birou și uz zilnic", "text": "Un kernel ușor care economisește resurse, bun pentru calculatoare vechi." },
-      "optimized": { "title": "Puțin din toate", "text": "Programul se uită la hardware-ul tău și include ce îi trebuie." },
-      "stock": { "title": "Nu sunt sigur", "text": "Kernelul standard Soplos, fără modificări. O alegere sigură." }
+      "gaming": {
+        "title": "Jocuri",
+        "text": "Latență mică și cea mai mare performanță pentru jocuri."
+      },
+      "audio": {
+        "title": "Audio și video",
+        "text": "Lucru în timp real fără întreruperi: muzică, montaj și transmisii."
+      },
+      "minimal": {
+        "title": "Birou și uz zilnic",
+        "text": "Un kernel ușor care economisește resurse, bun pentru calculatoare vechi."
+      },
+      "optimized": {
+        "title": "Puțin din toate",
+        "text": "Programul se uită la hardware-ul tău și include ce îi trebuie."
+      },
+      "stock": {
+        "title": "Nu sunt sigur",
+        "text": "Kernelul standard Soplos, fără modificări. O alegere sigură."
+      }
     },
     "version": {
       "question": "Ce kernel vrei?",
@@ -83,11 +127,26 @@
       "nameHint": "Litere, cifre, puncte, cratime și liniuțe de subliniere, până la 40.",
       "patches": "Patch-uri",
       "patch": {
-        "bore": { "name": "BORE", "text": "Un planificator care răspunde mai repede la ce faci." },
-        "rt": { "name": "PREEMPT_RT", "text": "Timp real: sarcinile nu așteaptă niciodată. Pentru audio și video." },
-        "zen": { "name": "Zen", "text": "Ajustări pentru desktop și pentru jocuri." },
-        "ntsync": { "name": "NTSYNC", "text": "Ajută jocurile Wine și Proton. Cere kernel 6.14 sau mai nou." },
-        "x3d": { "name": "X3D V-Cache", "text": "Pentru procesoarele AMD X3D: ține jocurile pe nucleele cu cache în plus." }
+        "bore": {
+          "name": "BORE",
+          "text": "Un planificator care răspunde mai repede la ce faci."
+        },
+        "rt": {
+          "name": "PREEMPT_RT",
+          "text": "Timp real: sarcinile nu așteaptă niciodată. Pentru audio și video."
+        },
+        "zen": {
+          "name": "Zen",
+          "text": "Ajustări pentru desktop și pentru jocuri."
+        },
+        "ntsync": {
+          "name": "NTSYNC",
+          "text": "Ajută jocurile Wine și Proton. Cere kernel 6.14 sau mai nou."
+        },
+        "x3d": {
+          "name": "X3D V-Cache",
+          "text": "Pentru procesoarele AMD X3D: ține jocurile pe nucleele cu cache în plus."
+        }
       },
       "yes": "Da",
       "no": "Nu",
@@ -157,7 +216,11 @@
       "ramValue": "{value} GB",
       "advice": "Alege un kernel cu acest nivel de arhitectură sau cu unul mai mic."
     },
-    "filters": { "profile": "Profil", "level": "Nivel", "all": "Toate" },
+    "filters": {
+      "profile": "Profil",
+      "level": "Nivel",
+      "all": "Toate"
+    },
     "list": {
       "title": "Kernelele Soplos",
       "loading": "Se citește depozitul...",
@@ -189,8 +252,14 @@
     "debian": {
       "title": "Debian",
       "description": "Kernelele oficiale Debian.",
-      "standard": { "name": "Debian standard", "description": "Kernelul obișnuit Debian pentru calculatoare pe 64 de biți." },
-      "rt": { "name": "Debian timp real", "description": "Kernelul PREEMPT_RT al Debian, pentru audio și lucrări care nu pot aștepta." },
+      "standard": {
+        "name": "Debian standard",
+        "description": "Kernelul obișnuit Debian pentru calculatoare pe 64 de biți."
+      },
+      "rt": {
+        "name": "Debian timp real",
+        "description": "Kernelul PREEMPT_RT al Debian, pentru audio și lucrări care nu pot aștepta."
+      },
       "removeText": "Se șterge pachetul care urmărește cel mai nou kernel Debian. Kernelele deja instalate rămân până le ștergi din pagina Instalate."
     },
     "xanmod": {
@@ -199,10 +268,22 @@
       "brokenRepo": "Un fișier vechi al depozitului XanMod strică actualizările acestui calculator.",
       "repair": "Repară",
       "tooOld": "Acest procesor este prea vechi pentru acest kernel.",
-      "main": { "name": "Principal", "description": "Cel mai nou kernel XanMod stabil." },
-      "rt": { "name": "Timp real", "description": "XanMod cu planificare în timp real." },
-      "edge": { "name": "Edge", "description": "Cel mai nou kernel XanMod, pentru cine vrea să testeze." },
-      "lts": { "name": "LTS", "description": "XanMod cu suport pe termen lung." },
+      "main": {
+        "name": "Principal",
+        "description": "Cel mai nou kernel XanMod stabil."
+      },
+      "rt": {
+        "name": "Timp real",
+        "description": "XanMod cu planificare în timp real."
+      },
+      "edge": {
+        "name": "Edge",
+        "description": "Cel mai nou kernel XanMod, pentru cine vrea să testeze."
+      },
+      "lts": {
+        "name": "LTS",
+        "description": "XanMod cu suport pe termen lung."
+      },
       "removeText": "Kernelul și antetele lui sunt șterse, în afară de cel pe care îl folosești acum."
     },
     "liquorix": {
@@ -247,7 +328,14 @@
     "restart": "Repornește acum",
     "restartTitle": "Repornești calculatorul?",
     "restartText": "Salvează mai întâi ce ai lucrat. Calculatorul repornește imediat.",
-    "steps": { "check": "Verificare", "key": "Creează cheia", "enroll": "Încrede-te în cheie", "dkms": "Cheia driverelor", "sign": "Semnează kernelele", "enable": "Activează" },
+    "steps": {
+      "check": "Verificare",
+      "key": "Creează cheia",
+      "enroll": "Încrede-te în cheie",
+      "dkms": "Cheia driverelor",
+      "sign": "Semnează kernelele",
+      "enable": "Activează"
+    },
     "auto": {
       "title": "Păstrează-l semnat",
       "text": "Când o actualizare înlocuiește un kernel sau încărcătorul de pornire, fișierul nou nu are semnătura ta, iar calculatorul nu ar porni cu Secure Boot activ. Aceasta le semnează pentru tine după fiecare actualizare.",
@@ -312,9 +400,16 @@
       "certTitle": "Certificatul tău în firmware",
       "certText": "Limine nu folosește shim, deci firmware-ul trebuie să aibă încredere în certificatul tău în propria bază de date. Copiază-l pe partiția de pornire și adaugă-l din setările firmware-ului, de obicei la Secure Boot, Key Management, db, Append sau Enroll.",
       "exportCert": "Copiază certificatul meu pe partiția de pornire",
-      "exported": "Copiat în {path}"
+      "exported": "Copiat în {path}",
+      "disable": "Elimină protecția Limine"
     },
-    "signer": { "debian": "Semnat de Debian", "own": "Semnat cu cheia ta", "microsoft": "Semnat de Microsoft", "other": "Semnat de altcineva", "none": "Nesemnat" },
+    "signer": {
+      "debian": "Semnat de Debian",
+      "own": "Semnat cu cheia ta",
+      "microsoft": "Semnat de Microsoft",
+      "other": "Semnat de altcineva",
+      "none": "Nesemnat"
+    },
     "chain": {
       "title": "Ar porni acest calculator cu Secure Boot activ?",
       "shim": "shim este lângă încărcătorul de pornire",
@@ -353,7 +448,9 @@
       "blue3": "Scrie parola pe care ai inventat-o.",
       "blue4": "Alege Reboot.",
       "password": "Inventează o parolă de cel puțin 8 caractere. O ai nevoie o dată, la repornire.",
-      "register": "Înregistrează cheia"
+      "register": "Înregistrează cheia",
+      "dbText": "Acest încărcător pornește direct din firmware fără shim, așa că certificatul trebuie adăugat în baza de date (db) a firmware-ului. Copiați-l pe partiția de boot și adăugați-l din setările firmware-ului (Secure Boot → Key Management → db → Append sau Enroll).",
+      "dbUnknown": "Linux nu poate citi baza de date a firmware-ului pe acest computer. După ce ați adăugat certificatul în setările firmware-ului, puteți trece la pasul următor."
     },
     "dkms": {
       "text": "Driverele construite pentru fiecare kernel, ca cel NVIDIA, sunt semnate cu o cheie proprie. Firmware-ul trebuie să aibă încredere și în ea, altfel nu se încarcă cu Secure Boot activ.",
@@ -473,5 +570,63 @@
     "cancelledTitle": "Coada a fost anulată",
     "cancelledText": "Înainte se terminaseră {n} kernele.",
     "again": "Coadă nouă"
+  },
+  "eac": {
+    "description": "Mod de pornire provizoriu folosind kernelul semnat Debian pentru Easy Anti-Cheat Linux v2.",
+    "provisionalNote": "Mod provizoriu: folosește kernelul semnat și shim-ul Debian pentru Easy Anti-Cheat Linux v2 fără a modifica pornirea normală Soplos. Valabil pentru GPU-uri AMD și Intel.",
+    "warnings": {
+      "legacy": "Acest computer pornește în modul BIOS moștenit. Easy Anti-Cheat v2 necesită UEFI și Secure Boot.",
+      "nvidia": "A fost detectat un GPU NVIDIA. Driverul proprietar NVIDIA nu se încarcă în modul EAC (semnătura modulelor este obligatorie); funcționează doar GPU-uri AMD și Intel.",
+      "personalMok": "Există chei MOK personale înrolate în firmware. Epic Games respinge cheile MOK personale: resetați-le cu \"sudo mokutil --reset\" înainte de a juca."
+    },
+    "status": {
+      "title": "Stare curentă",
+      "mode": "Pornire EAC",
+      "configured": "Configurat",
+      "notConfigured": "Neconfigurat",
+      "debianKernel": "Kernel Debian",
+      "missingKernel": "Neinstalat (se va instala linux-image-amd64)",
+      "detectedLoader": "Încărcător detectat"
+    },
+    "setup": {
+      "loaderLabel": "Încărcător de pornire",
+      "grubNote": "Adaugă o intrare suplimentară \"Soplos Linux - Easy Anti-Cheat\" în GRUB fără a schimba pornirea implicită.",
+      "launcherNote": "Creează o intrare separată în firmware (\"Soplos EAC\" cu shim + systemd-boot Debian) folosită doar pentru o repornire punctuală. Încărcătorul normal rămâne neatins.",
+      "grubManualBoot": "În GRUB alegeți \"Soplos Linux - Easy Anti-Cheat\" din meniu la pornire (sau setați GRUB_DEFAULT=saved pentru repornire directă de aici)."
+    },
+    "actions": {
+      "setup": "Configurează pornirea EAC",
+      "refresh": "Actualizează pornirea EAC",
+      "boot": "Repornește în modul EAC",
+      "remove": "Elimină modul EAC"
+    },
+    "checks": {
+      "title": "Verificări ale pornirii curente",
+      "secureBoot": "Secure Boot activat",
+      "tpm2": "TPM 2.0 prezent",
+      "lockdown": "Kernel lockdown în modul integrity",
+      "bpfLsm": "BPF LSM activ",
+      "sigEnforce": "Semnare obligatorie a modulelor (sig_enforce)",
+      "kexec": "kexec dezactivat",
+      "btf": "BTF al kernelului disponibil",
+      "iommu": "IOMMU activ (fără passthrough)",
+      "noPersonalMok": "Fără chei MOK personale înrolate",
+      "debianKernel": "Kernel Debian semnat activ",
+      "normalBootHint": "Sunteți momentan în pornirea normală Soplos. Reporniți în modul EAC pentru a verifica toate controalele."
+    },
+    "confirm": {
+      "setupTitle": "Configurați pornirea Easy Anti-Cheat?",
+      "setupBody": "Configurează intrarea \"Soplos EAC\" pentru {loader} folosind kernelul semnat Debian și parametrii EACv2.",
+      "willInstallDebian": "Nu a fost găsit niciun kernel Debian semnat: linux-image-amd64 va fi instalat automat.",
+      "bootTitle": "Reporniți în modul Easy Anti-Cheat?",
+      "bootBody": "Salvați mai întâi lucrările. Computerul va reporni o singură dată în \"Soplos EAC\" și va reveni la pornirea normală la următoarea repornire.",
+      "removeTitle": "Eliminați modul Easy Anti-Cheat?",
+      "removeBody": "Elimină intrarea \"Soplos EAC\", hook-urile și fișierele EFI. Pachetul kernelului Debian este păstrat dacă nu îl eliminați manual."
+    },
+    "errors": {
+      "setup": "Nu s-a putut configura modul EAC",
+      "boot": "Nu s-a putut reporni în modul EAC",
+      "remove": "Nu s-a putut elimina modul EAC"
+    }
   }
 }

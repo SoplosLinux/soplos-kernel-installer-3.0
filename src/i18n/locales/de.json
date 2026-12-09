@@ -1,12 +1,36 @@
 {
   "app": {
-    "window": { "minimize": "Minimieren", "maximize": "Maximieren", "restore": "Wiederherstellen", "close": "Schließen" },
+    "window": {
+      "minimize": "Minimieren",
+      "maximize": "Maximieren",
+      "restore": "Wiederherstellen",
+      "close": "Schließen"
+    },
     "tabs": {
-      "build": { "label": "Kompilieren", "title": "Einen Kernel kompilieren" },
-      "kernels": { "label": "Kernel", "title": "Kernel" },
-      "installed": { "label": "Installiert", "title": "Installierte Kernel" },
-      "secureboot": { "label": "Secure Boot", "title": "Secure Boot" },
-      "batch": { "label": "Stapel", "title": "Stapelkompilierung" }
+      "build": {
+        "label": "Kompilieren",
+        "title": "Einen Kernel kompilieren"
+      },
+      "kernels": {
+        "label": "Kernel",
+        "title": "Kernel"
+      },
+      "installed": {
+        "label": "Installiert",
+        "title": "Installierte Kernel"
+      },
+      "secureboot": {
+        "label": "Secure Boot",
+        "title": "Secure Boot"
+      },
+      "batch": {
+        "label": "Stapel",
+        "title": "Stapelkompilierung"
+      },
+      "eac": {
+        "label": "Easy Anti-Cheat",
+        "title": "Easy Anti-Cheat"
+      }
     }
   },
   "sidebar": {
@@ -31,14 +55,34 @@
     "description": "Lade einen Kernel herunter, füge die gewünschten Patches hinzu, kompiliere ihn und installiere ihn neben dem, den du gerade benutzt.",
     "running": "Läuft jetzt: {kernel}",
     "batchRunning": "Ein Stapel von Kerneln wird gebaut. Er wird auf der Seite Stapel verfolgt, die Strg+Umschalt+D zeigt.",
-    "steps": { "goal": "Ziel", "version": "Version", "computer": "Dein Computer", "recipe": "Rezept" },
+    "steps": {
+      "goal": "Ziel",
+      "version": "Version",
+      "computer": "Dein Computer",
+      "recipe": "Rezept"
+    },
     "goal": {
       "question": "Wofür wirst du diesen Computer benutzen?",
-      "gaming": { "title": "Spiele", "text": "Niedrige Latenz und die meiste Leistung für Spiele." },
-      "audio": { "title": "Audio und Video", "text": "Echtzeitarbeit ohne Aussetzer: Musik, Schnitt und Streaming." },
-      "minimal": { "title": "Büro und Alltag", "text": "Ein leichter Kernel, der Ressourcen spart, gut für ältere Computer." },
-      "optimized": { "title": "Ein bisschen von allem", "text": "Das Programm sieht sich deine Hardware an und baut ein, was sie braucht." },
-      "stock": { "title": "Ich bin nicht sicher", "text": "Der Standardkernel von Soplos, ohne Änderungen. Eine sichere Wahl." }
+      "gaming": {
+        "title": "Spiele",
+        "text": "Niedrige Latenz und die meiste Leistung für Spiele."
+      },
+      "audio": {
+        "title": "Audio und Video",
+        "text": "Echtzeitarbeit ohne Aussetzer: Musik, Schnitt und Streaming."
+      },
+      "minimal": {
+        "title": "Büro und Alltag",
+        "text": "Ein leichter Kernel, der Ressourcen spart, gut für ältere Computer."
+      },
+      "optimized": {
+        "title": "Ein bisschen von allem",
+        "text": "Das Programm sieht sich deine Hardware an und baut ein, was sie braucht."
+      },
+      "stock": {
+        "title": "Ich bin nicht sicher",
+        "text": "Der Standardkernel von Soplos, ohne Änderungen. Eine sichere Wahl."
+      }
     },
     "version": {
       "question": "Welchen Kernel möchtest du?",
@@ -83,11 +127,26 @@
       "nameHint": "Buchstaben, Zahlen, Punkte, Bindestriche und Unterstriche, bis zu 40.",
       "patches": "Patches",
       "patch": {
-        "bore": { "name": "BORE", "text": "Ein Scheduler, der schneller auf dein Tun reagiert." },
-        "rt": { "name": "PREEMPT_RT", "text": "Echtzeit: Aufgaben müssen nie warten. Für Audio und Video." },
-        "zen": { "name": "Zen", "text": "Anpassungen für den Desktop und für Spiele." },
-        "ntsync": { "name": "NTSYNC", "text": "Hilft Wine- und Proton-Spielen. Braucht Kernel 6.14 oder neuer." },
-        "x3d": { "name": "X3D V-Cache", "text": "Für AMD-X3D-Prozessoren: hält Spiele auf den Kernen mit dem zusätzlichen Cache." }
+        "bore": {
+          "name": "BORE",
+          "text": "Ein Scheduler, der schneller auf dein Tun reagiert."
+        },
+        "rt": {
+          "name": "PREEMPT_RT",
+          "text": "Echtzeit: Aufgaben müssen nie warten. Für Audio und Video."
+        },
+        "zen": {
+          "name": "Zen",
+          "text": "Anpassungen für den Desktop und für Spiele."
+        },
+        "ntsync": {
+          "name": "NTSYNC",
+          "text": "Hilft Wine- und Proton-Spielen. Braucht Kernel 6.14 oder neuer."
+        },
+        "x3d": {
+          "name": "X3D V-Cache",
+          "text": "Für AMD-X3D-Prozessoren: hält Spiele auf den Kernen mit dem zusätzlichen Cache."
+        }
       },
       "yes": "Ja",
       "no": "Nein",
@@ -157,7 +216,11 @@
       "ramValue": "{value} GB",
       "advice": "Wähle einen Kernel mit dieser Architekturstufe oder einer niedrigeren."
     },
-    "filters": { "profile": "Profil", "level": "Stufe", "all": "Alle" },
+    "filters": {
+      "profile": "Profil",
+      "level": "Stufe",
+      "all": "Alle"
+    },
     "list": {
       "title": "Kernel von Soplos",
       "loading": "Repository wird gelesen...",
@@ -189,8 +252,14 @@
     "debian": {
       "title": "Debian",
       "description": "Die offiziellen Kernel von Debian.",
-      "standard": { "name": "Debian Standard", "description": "Der übliche Debian-Kernel für 64-Bit-Computer." },
-      "rt": { "name": "Debian Echtzeit", "description": "Der PREEMPT_RT-Kernel von Debian, für Audio und Arbeiten, die nicht warten können." },
+      "standard": {
+        "name": "Debian Standard",
+        "description": "Der übliche Debian-Kernel für 64-Bit-Computer."
+      },
+      "rt": {
+        "name": "Debian Echtzeit",
+        "description": "Der PREEMPT_RT-Kernel von Debian, für Audio und Arbeiten, die nicht warten können."
+      },
       "removeText": "Das Paket, das dem neuesten Debian-Kernel folgt, wird entfernt. Bereits installierte Kernel bleiben, bis du sie auf der Seite Installiert entfernst."
     },
     "xanmod": {
@@ -199,10 +268,22 @@
       "brokenRepo": "Eine alte XanMod-Repository-Datei stört die Aktualisierungen dieses Computers.",
       "repair": "Reparieren",
       "tooOld": "Dieser Prozessor ist für diesen Kernel zu alt.",
-      "main": { "name": "Haupt", "description": "Der neueste stabile XanMod-Kernel." },
-      "rt": { "name": "Echtzeit", "description": "XanMod mit Echtzeit-Scheduling." },
-      "edge": { "name": "Edge", "description": "Der neueste XanMod-Kernel, für alle, die gern testen." },
-      "lts": { "name": "LTS", "description": "XanMod mit Langzeitunterstützung." },
+      "main": {
+        "name": "Haupt",
+        "description": "Der neueste stabile XanMod-Kernel."
+      },
+      "rt": {
+        "name": "Echtzeit",
+        "description": "XanMod mit Echtzeit-Scheduling."
+      },
+      "edge": {
+        "name": "Edge",
+        "description": "Der neueste XanMod-Kernel, für alle, die gern testen."
+      },
+      "lts": {
+        "name": "LTS",
+        "description": "XanMod mit Langzeitunterstützung."
+      },
       "removeText": "Der Kernel und seine Header werden entfernt, außer dem, den du gerade benutzt."
     },
     "liquorix": {
@@ -247,7 +328,14 @@
     "restart": "Jetzt neu starten",
     "restartTitle": "Computer neu starten?",
     "restartText": "Speichere vorher deine Arbeit. Der Computer startet sofort neu.",
-    "steps": { "check": "Prüfen", "key": "Schlüssel erstellen", "enroll": "Dem Schlüssel vertrauen", "dkms": "Treiberschlüssel", "sign": "Kernel signieren", "enable": "Aktivieren" },
+    "steps": {
+      "check": "Prüfen",
+      "key": "Schlüssel erstellen",
+      "enroll": "Dem Schlüssel vertrauen",
+      "dkms": "Treiberschlüssel",
+      "sign": "Kernel signieren",
+      "enable": "Aktivieren"
+    },
     "auto": {
       "title": "Signiert halten",
       "text": "Wenn ein Update einen Kernel oder den Bootloader ersetzt, trägt die neue Datei deine Signatur nicht, und der Computer würde mit aktivem Secure Boot nicht starten. Das signiert sie nach jedem Update für dich.",
@@ -312,9 +400,16 @@
       "certTitle": "Dein Zertifikat in der Firmware",
       "certText": "Limine nutzt kein shim, daher muss die Firmware deinem Zertifikat in ihrer eigenen Datenbank vertrauen. Kopiere es auf die Boot-Partition und füge es in den Firmware-Einstellungen hinzu, meist unter Secure Boot, Key Management, db, Append oder Enroll.",
       "exportCert": "Mein Zertifikat auf die Boot-Partition kopieren",
-      "exported": "Kopiert nach {path}"
+      "exported": "Kopiert nach {path}",
+      "disable": "Limine-Absicherung entfernen"
     },
-    "signer": { "debian": "Von Debian signiert", "own": "Mit deinem Schlüssel signiert", "microsoft": "Von Microsoft signiert", "other": "Von jemand anderem signiert", "none": "Nicht signiert" },
+    "signer": {
+      "debian": "Von Debian signiert",
+      "own": "Mit deinem Schlüssel signiert",
+      "microsoft": "Von Microsoft signiert",
+      "other": "Von jemand anderem signiert",
+      "none": "Nicht signiert"
+    },
     "chain": {
       "title": "Würde dieser Computer mit aktivem Secure Boot starten?",
       "shim": "shim liegt neben dem Bootloader",
@@ -353,7 +448,9 @@
       "blue3": "Gib das Passwort ein, das du erfunden hast.",
       "blue4": "Wähle Reboot.",
       "password": "Erfinde ein Passwort mit mindestens 8 Zeichen. Du brauchst es einmal, beim Neustart.",
-      "register": "Schlüssel registrieren"
+      "register": "Schlüssel registrieren",
+      "dbText": "Dieser Bootloader startet direkt über die Firmware ohne shim, daher muss Ihr Zertifikat zur eigenen Datenbank (db) der Firmware hinzugefügt werden. Kopieren Sie es auf die Boot-Partition und fügen Sie es in den Firmware-Einstellungen hinzu (Secure Boot → Key Management → db → Append oder Enroll).",
+      "dbUnknown": "Linux kann die Firmware-Datenbank auf diesem Computer nicht auslesen. Sobald Sie das Zertifikat in den Firmware-Einstellungen hinzugefügt haben, können Sie mit dem nächsten Schritt fortfahren."
     },
     "dkms": {
       "text": "Treiber, die für jeden Kernel gebaut werden, wie der von NVIDIA, werden mit einem eigenen Schlüssel signiert. Die Firmware muss auch ihm vertrauen, sonst werden sie mit aktivem Secure Boot nicht geladen.",
@@ -473,5 +570,63 @@
     "cancelledTitle": "Die Warteschlange wurde abgebrochen",
     "cancelledText": "Davor wurden {n} Kernel fertig.",
     "again": "Neue Warteschlange"
+  },
+  "eac": {
+    "description": "Vorläufiger Startmodus mit dem signierten Debian-Kernel für Easy Anti-Cheat Linux v2.",
+    "provisionalNote": "Vorläufiger Modus: Verwendet den signierten Kernel und Shim von Debian für Easy Anti-Cheat Linux v2, ohne Ihren normalen Soplos-Start zu verändern. Gültig für AMD- und Intel-GPUs.",
+    "warnings": {
+      "legacy": "Dieser Computer startet im Legacy-BIOS-Modus. Easy Anti-Cheat v2 erfordert UEFI und Secure Boot.",
+      "nvidia": "Eine NVIDIA-GPU wurde erkannt. Der proprietäre NVIDIA-Treiber lädt im EAC-Modus nicht (Modulsignatur erzwungen); nur AMD- und Intel-GPUs funktionieren hier.",
+      "personalMok": "Persönliche MOK-Schlüssel sind in der Firmware registriert. Epic Games lehnt persönliche MOK-Schlüssel ab: Setzen Sie sie vor dem Spielen mit \"sudo mokutil --reset\" zurück."
+    },
+    "status": {
+      "title": "Aktueller Status",
+      "mode": "EAC-Start",
+      "configured": "Eingerichtet",
+      "notConfigured": "Nicht eingerichtet",
+      "debianKernel": "Debian-Kernel",
+      "missingKernel": "Nicht installiert (linux-image-amd64 wird installiert)",
+      "detectedLoader": "Erkannter Bootloader"
+    },
+    "setup": {
+      "loaderLabel": "Bootloader",
+      "grubNote": "Fügt einen zusätzlichen Eintrag \"Soplos Linux - Easy Anti-Cheat\" zu GRUB hinzu, ohne Ihren Standardstart zu ändern.",
+      "launcherNote": "Erstellt einen separaten Firmware-Eintrag (\"Soplos EAC\" mit Shim + Debian systemd-boot) nur für einmalige EAC-Neustarts. Ihr normaler Bootloader bleibt unberührt.",
+      "grubManualBoot": "Wählen Sie in GRUB beim Start \"Soplos Linux - Easy Anti-Cheat\" (oder setzen Sie GRUB_DEFAULT=saved für einen direkten Neustart von hier)."
+    },
+    "actions": {
+      "setup": "EAC-Start einrichten",
+      "refresh": "EAC-Start aktualisieren",
+      "boot": "Im EAC-Modus neu starten",
+      "remove": "EAC-Modus entfernen"
+    },
+    "checks": {
+      "title": "Prüfungen des aktuellen Starts",
+      "secureBoot": "Secure Boot aktiviert",
+      "tpm2": "TPM 2.0 vorhanden",
+      "lockdown": "Kernel-Lockdown im Integrity-Modus",
+      "bpfLsm": "BPF LSM aktiv",
+      "sigEnforce": "Erzwungene Kernelmodul-Signatur (sig_enforce)",
+      "kexec": "kexec deaktiviert",
+      "btf": "Kernel-BTF verfügbar",
+      "iommu": "IOMMU aktiv (kein Passthrough)",
+      "noPersonalMok": "Keine persönlichen MOK-Schlüssel registriert",
+      "debianKernel": "Signierter Debian-Kernel aktiv",
+      "normalBootHint": "Sie befinden sich derzeit im normalen Soplos-Start. Starten Sie im EAC-Modus neu, um alle Prüfungen zu verifizieren."
+    },
+    "confirm": {
+      "setupTitle": "Easy Anti-Cheat-Start einrichten?",
+      "setupBody": "Richtet den Starteintrag \"Soplos EAC\" für {loader} mit dem signierten Debian-Kernel und den EACv2-Kernelparametern ein.",
+      "willInstallDebian": "Kein signierter Debian-Kernel gefunden: linux-image-amd64 wird automatisch installiert.",
+      "bootTitle": "Im Easy Anti-Cheat-Modus neu starten?",
+      "bootBody": "Speichern Sie zuerst Ihre Arbeit. Der Computer startet einmalig in \"Soplos EAC\" und kehrt beim nächsten Neustart zum normalen Start zurück.",
+      "removeTitle": "Easy Anti-Cheat-Modus entfernen?",
+      "removeBody": "Entfernt den Starteintrag \"Soplos EAC\", die Hooks und die EFI-Dateien. Das Debian-Kernelpaket bleibt erhalten, sofern Sie es nicht manuell entfernen."
+    },
+    "errors": {
+      "setup": "EAC-Modus konnte nicht eingerichtet werden",
+      "boot": "Neustart in den EAC-Modus fehlgeschlagen",
+      "remove": "EAC-Modus konnte nicht entfernt werden"
+    }
   }
 }

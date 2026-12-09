@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [3.0.0-3] - 2026-12-09
+
+### Added
+- Provisional **Easy Anti-Cheat** tab (`src/views/Eac.svelte`, `src-tauri/src/commands/eac.rs`, bundled `soplos-eac.sh`): interactive setup for Easy Anti-Cheat Linux v2 using Debian's signed kernel and `shim` on GRUB, `systemd-boot` and Limine, with live 10-point verification checks, one-shot `BootNext` reboot and clean removal.
+- Button to revert Limine hardening directly from the Secure Boot page (`sb_limine_disable` / `limine::disable`), stripping `#<hash>` from `limine.conf` and restoring clean Limine EFI binaries.
+
+### Fixed
+- Limine Secure Boot hardening now updates, enrolls and signs every Limine EFI binary on the ESP (including `EFI/BOOT/BOOTX64.EFI`), hashes `wallpaper` / `term_wallpaper` so custom themes stay intact, checks `limine --print-datadir` exit status, and parses `+/...` submenu headers in `limine.conf`.
+- `sign_boot_files` now skips Limine binaries when hardening is active and refreshes Limine at the end so `limine.conf` BLAKE2b hashes stay in sync after signing kernels (preventing `Blake2b hash does not match` boot panics). `remove_installed_kernel` also refreshes Limine when hardening is enabled.
+- Direct `systemd-boot` without `shim` now signs Debian-signed EFI binaries and payloads with the user's own key (since the firmware `db` does not trust Debian's key without `shim`).
+- The Secure Boot wizard now adapts step 3 ("Trust the key") for direct-boot loaders without `shim` (Limine and direct `systemd-boot`), guiding the user to export the `.cer` certificate to the ESP for firmware `db` enrollment instead of `mokutil --import`, and hides the redundant generic sign button when Limine handles signing.
+- `Ctrl+Shift+Tab` tab switching now works reliably on X11 and Wayland (`ISO_Left_Tab` / capture phase).
+
+### Changed
+- Redesigned the top `Hero` banner to match Soplos ISO Builder 3.0 as a fixed header above the scrollable content, added the desktop environment and display protocol indicator to the `Sidebar` footer (`get_environment_info`), and updated the four application screenshots.
+
 ## [3.0.0-2] - 2026-12-02
 
 ### Fixed
