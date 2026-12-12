@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [3.0.0-6] - 2026-12-12
+
+### Fixed
+
+- Easy Anti-Cheat with systemd-boot: with Secure Boot on the computer did not
+  boot. SLI installs the systemd-boot of Debian, signed by Debian, and takes
+  `shim` out; the firmware only trusts Microsoft, so it refused systemd-boot
+  before its menu, and the EAC entry could not be picked from the menu or set
+  as the default one in the systemd-boot editor. Setting up EAC now installs
+  `shim-signed`: the `systemd-boot` package of Debian then puts `shim` in front
+  of itself, with a firmware entry first in the boot order (`shim-signed` asks
+  for GRUB or systemd-boot, so GRUB does not come in). The EAC entry is one
+  more entry of the same menu. The separate "Soplos EAC" firmware entry of
+  earlier setups is removed; "Update EAC boot" applies the change. Removing
+  EAC keeps `shim`, since systemd-boot does not start without it with Secure
+  Boot on. Limine keeps its separate entry.
+- The Easy Anti-Cheat tab did not detect the boot loader on installs made by
+  SLI, where the EFI partition is only readable by root, and left GRUB
+  selected. It now reads the EFI partition as the Secure Boot tab does
+  (asking for the password). When the loader cannot be told, none is
+  selected, a warning says so and setting up waits for the user to pick one.
+- Setting up or removing EAC ended without any message. A window now says it
+  is done and what comes next for the chosen boot loader.
+- When setting up EAC failed, the window only said "soplos-eac.sh setup
+  failed". It now shows the reason the script gives, and the script always
+  gives one, also when a command fails where it was not expected.
+
 ## [3.0.0-5] - 2026-12-09
 
 ### Fixed

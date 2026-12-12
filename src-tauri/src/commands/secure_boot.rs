@@ -314,7 +314,7 @@ pub fn inspect_esp(own_cert: Option<&Path>, grub_version: Option<&str>, sbsign: 
 
 /// Reads `/boot/efi` directly when readable, or via the privileged helper when
 /// mounted with `umask=0077` (only readable by root).
-fn read_esp_state(own_cert: Option<&Path>, grub_version: Option<&str>, sbsign: bool) -> EspState {
+pub(crate) fn read_esp_state(own_cert: Option<&Path>, grub_version: Option<&str>, sbsign: bool) -> EspState {
     if matches!(fs::read_dir(bootloader::ESP), Err(ref e) if e.kind() == std::io::ErrorKind::PermissionDenied) {
         let mut parsed = None;
         let _ = privileged::run_as_root(&[Op::InspectEsp], |line| {

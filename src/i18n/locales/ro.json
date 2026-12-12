@@ -577,7 +577,8 @@
     "warnings": {
       "legacy": "Acest computer pornește în modul BIOS moștenit. Easy Anti-Cheat v2 necesită UEFI și Secure Boot.",
       "nvidia": "A fost detectat un GPU NVIDIA. Driverul proprietar NVIDIA nu se încarcă în modul EAC (semnătura modulelor este obligatorie); funcționează doar GPU-uri AMD și Intel.",
-      "personalMok": "Există chei MOK personale înrolate în firmware. Epic Games respinge cheile MOK personale: resetați-le cu \"sudo mokutil --reset\" înainte de a juca."
+      "personalMok": "Există chei MOK personale înrolate în firmware. Epic Games respinge cheile MOK personale: resetați-le cu \"sudo mokutil --reset\" înainte de a juca.",
+      "unknownLoader": "Încărcătorul de boot nu a putut fi detectat. Alege-l pe cel pe care îl folosești înainte de configurare: unul greșit poate lăsa calculatorul fără pornire."
     },
     "status": {
       "title": "Stare curentă",
@@ -586,13 +587,15 @@
       "notConfigured": "Neconfigurat",
       "debianKernel": "Kernel Debian",
       "missingKernel": "Neinstalat (se va instala linux-image-amd64)",
-      "detectedLoader": "Încărcător detectat"
+      "detectedLoader": "Încărcător detectat",
+      "unknownLoader": "Nedetectat"
     },
     "setup": {
       "loaderLabel": "Încărcător de pornire",
       "grubNote": "Adaugă o intrare suplimentară \"Soplos Linux - Easy Anti-Cheat\" în GRUB fără a schimba pornirea implicită.",
       "launcherNote": "Creează o intrare separată în firmware (\"Soplos EAC\" cu shim + systemd-boot Debian) folosită doar pentru o repornire punctuală. Încărcătorul normal rămâne neatins.",
-      "grubManualBoot": "În GRUB alegeți \"Soplos Linux - Easy Anti-Cheat\" din meniu la pornire (sau setați GRUB_DEFAULT=saved pentru repornire directă de aici)."
+      "grubManualBoot": "În GRUB alegeți \"Soplos Linux - Easy Anti-Cheat\" din meniu la pornire (sau setați GRUB_DEFAULT=saved pentru repornire directă de aici).",
+      "systemdBootNote": "Instalează shim (shim-signed) în fața systemd-boot-ului tău de Debian, ca să pornească cu Secure Boot activ, și adaugă intrarea Easy Anti-Cheat în meniul lui. Alege-o la pornire sau seteaz-o ca implicită în editorul systemd-boot."
     },
     "actions": {
       "setup": "Configurează pornirea EAC",
@@ -627,6 +630,16 @@
       "setup": "Nu s-a putut configura modul EAC",
       "boot": "Nu s-a putut reporni în modul EAC",
       "remove": "Nu s-a putut elimina modul EAC"
+    },
+    "done": {
+      "setupTitle": "Pornirea EAC a fost configurată",
+      "grub": "Activează Secure Boot în firmware. Pentru a juca, alege \"Soplos Linux - Easy Anti-Cheat\" în meniul GRUB.",
+      "systemdBoot": "Activează Secure Boot în firmware. Pentru a juca, alege \"Soplos Linux - Easy Anti-Cheat\" în meniul systemd-boot sau seteaz-o ca implicită în editorul systemd-boot. Cu Secure Boot activ pornește doar nucleul Debian: nucleele Soplos nu sunt semnate și au nevoie de Secure Boot dezactivat.",
+      "limine": "Activează Secure Boot în firmware. Pentru a juca, folosește \"Repornește în modul EAC\" sau alege \"Soplos EAC\" în meniul de pornire al firmware-ului.",
+      "verify": "Odată în pornirea EAC, revino la această filă pentru a vedea verificările.",
+      "removeTitle": "Modul EAC a fost eliminat",
+      "remove": "Intrarea Easy Anti-Cheat și fișierele ei au fost eliminate. Nucleul Debian rămâne instalat.",
+      "removeShim": "shim rămâne instalat: fără el, systemd-boot nu pornește cu Secure Boot activ."
     }
   }
 }

@@ -577,7 +577,8 @@
     "warnings": {
       "legacy": "This computer starts in legacy BIOS mode. Easy Anti-Cheat v2 requires UEFI and Secure Boot.",
       "nvidia": "An NVIDIA GPU was detected. The proprietary NVIDIA driver does not load in EAC mode (module signatures enforced); only AMD and Intel GPUs work here.",
-      "personalMok": "Personal MOK keys are enrolled in the firmware. Epic Games rejects personal MOK keys: reset them with \"sudo mokutil --reset\" before playing."
+      "personalMok": "Personal MOK keys are enrolled in the firmware. Epic Games rejects personal MOK keys: reset them with \"sudo mokutil --reset\" before playing.",
+      "unknownLoader": "The boot loader could not be detected. Pick the one you use before setting up: a wrong one can leave the computer unable to boot."
     },
     "status": {
       "title": "Current status",
@@ -586,13 +587,15 @@
       "notConfigured": "Not configured",
       "debianKernel": "Debian kernel",
       "missingKernel": "Not installed (linux-image-amd64 will be installed)",
-      "detectedLoader": "Detected boot loader"
+      "detectedLoader": "Detected boot loader",
+      "unknownLoader": "Not detected"
     },
     "setup": {
       "loaderLabel": "Boot loader",
       "grubNote": "Adds an extra \"Soplos Linux - Easy Anti-Cheat\" entry to GRUB without changing your default boot.",
       "launcherNote": "Creates a separate \"Soplos EAC\" firmware entry (shim + Debian systemd-boot) used only for one-shot EAC reboots. Your normal boot loader stays untouched.",
-      "grubManualBoot": "On GRUB, choose \"Soplos Linux - Easy Anti-Cheat\" at the boot menu (or set GRUB_DEFAULT=saved to enable one-shot reboot from here)."
+      "grubManualBoot": "On GRUB, choose \"Soplos Linux - Easy Anti-Cheat\" at the boot menu (or set GRUB_DEFAULT=saved to enable one-shot reboot from here).",
+      "systemdBootNote": "Installs shim (shim-signed) in front of your Debian systemd-boot, so it starts with Secure Boot on, and adds the Easy Anti-Cheat entry to its menu. Pick it at boot or set it as the default in the systemd-boot editor."
     },
     "actions": {
       "setup": "Set up EAC boot",
@@ -627,6 +630,16 @@
       "setup": "Could not set up EAC mode",
       "boot": "Could not restart into EAC mode",
       "remove": "Could not remove EAC mode"
+    },
+    "done": {
+      "setupTitle": "EAC boot set up",
+      "grub": "Turn Secure Boot on in the firmware. To play, pick \"Soplos Linux - Easy Anti-Cheat\" in the GRUB menu.",
+      "systemdBoot": "Turn Secure Boot on in the firmware. To play, pick \"Soplos Linux - Easy Anti-Cheat\" in the systemd-boot menu or set it as the default in the systemd-boot editor. With Secure Boot on only the Debian kernel boots: the Soplos kernels are not signed and need Secure Boot off.",
+      "limine": "Turn Secure Boot on in the firmware. To play, use \"Restart into EAC mode\" or pick \"Soplos EAC\" in the firmware boot menu.",
+      "verify": "Once in the EAC boot, come back to this tab to see the checks.",
+      "removeTitle": "EAC mode removed",
+      "remove": "The Easy Anti-Cheat entry and its files have been removed. The Debian kernel is still installed.",
+      "removeShim": "shim stays installed: without it, systemd-boot does not start with Secure Boot on."
     }
   }
 }

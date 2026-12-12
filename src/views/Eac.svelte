@@ -32,9 +32,12 @@
   ];
 
   let state: EacState | null = null;
-  let selectedLoader = "grub";
+  // Empty until the loader is detected or the user picks one: never a guess.
+  let selectedLoader = "";
   let dialog: "setup" | "boot" | "remove" | null = null;
   let message: { title: string; text: string } | null = null;
+  // Shown when an operation ends well, so the user knows it is done.
+  let done: { title: string; lines: string[] } | null = null;
 
   async function load() {
     try {
@@ -51,9 +54,10 @@
 
   onMount(() => load());
 
-  async function perform(call: () => Promise<unknown>, failTitle: string) {
+  async function perform(call: () => Promise<unknown>, failTitle: string, success?: () => { title: string; lines: string[] }) {
     try {
       await runOp(call);
+      if (success) done = success();
     } catch (error) {
       const text = String(error instanceof Error ? error.message : error);
       if (text !== "cancelled" && text !== "busy") {
@@ -61,6 +65,14 @@
       }
     }
     await load();
+  }
+
+  function setupDone(loader: string) {
+    const key = loader === "grub" ? "grub" : loader === "systemd-boot" ? "systemdBoot" : "limine";
+    return {
+      title: $_("eac.done.setupTitle"),
+      lines: [$_(`eac.done.${key}`), $_("eac.done.verify")],
+    };
   }
 
   function requestSetup() {
@@ -74,7 +86,8 @@
 
   async function runSetup() {
     dialog = null;
-    await perform(() => api.invoke("eac_setup", { loader: selectedLoader }), $_("eac.errors.setup"));
+    const loader = selectedLoader;
+    await perform(() => api.invoke("eac_setup", { loader }), $_("eac.errors.setup"), () => setupDone(loader));
   }
 
   async function runBoot() {
@@ -84,7 +97,11 @@
 
   async function runRemove() {
     dialog = null;
-    await perform(() => api.invoke("eac_remove"), $_("eac.errors.remove"));
+    const loader = state?.configuredLoader;
+    await perform(() => api.invoke("eac_remove"), $_("eac.errors.remove"), () => ({
+      title: $_("eac.done.removeTitle"),
+      lines: [$_("eac.done.remove"), ...(loader === "systemd-boot" ? [$_("eac.done.removeShim")] : [])],
+    }));
   }
 
   $: passedCount = state ? state.checks.filter((c) => c.ok).length : 0;
@@ -121,6 +138,13 @@
       </div>
     {/if}
 
+    {#if !state.configured && !LOADERS.some((l) => l.id === state?.detectedLoader)}
+      <div class="flex items-start gap-3 rounded border border-warning/40 bg-warning/10 px-4 py-3">
+        <AlertTriangle size={16} class="text-warning shrink-0 mt-0.5" />
+        <p class="text-[0.84rem] text-text">{$_("eac.warnings.unknownLoader")}</p>
+      </div>
+    {/if}
+
     {#if state.personalMok}
       <div class="flex items-start gap-3 rounded border border-warning/40 bg-warning/10 px-4 py-3">
         <AlertTriangle size={16} class="text-warning shrink-0 mt-0.5" />
@@ -148,7 +172,7 @@
         </dd>
         <dt class="text-text-muted">{$_("eac.status.detectedLoader")}</dt>
         <dd class="text-text-bright">
-          {LOADERS.find((l) => l.id === state?.detectedLoader)?.label ?? state.detectedLoader}
+          {LOADERS.find((l) => l.id === state?.detectedLoader)?.label ?? $_("eac.status.unknownLoader")}
         </dd>
       </dl>
 
@@ -166,13 +190,19 @@
             </button>
           {/each}
         </div>
-        <p class="text-[0.78rem] text-text-muted mt-2">
-          {selectedLoader === "grub" ? $_("eac.setup.grubNote") : $_("eac.setup.launcherNote")}
-        </p>
+        {#if selectedLoader}
+          <p class="text-[0.78rem] text-text-muted mt-2">
+            {selectedLoader === "grub"
+              ? $_("eac.setup.grubNote")
+              : selectedLoader === "systemd-boot"
+                ? $_("eac.setup.systemdBootNote")
+                : $_("eac.setup.launcherNote")}
+          </p>
+        {/if}
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
-        <button class={primary} disabled={$busy || !state.efi} on:click={requestSetup}>
+        <button class={primary} disabled={$busy || !state.efi || !selectedLoader} on:click={requestSetup}>
           {state.configured ? $_("eac.actions.refresh") : $_("eac.actions.setup")}
         </button>
         {#if canRebootOneShot}
@@ -258,6 +288,16 @@
     onClose={() => (dialog = null)}
   >
     <p class="text-[0.85rem] text-text">{$_("eac.confirm.removeBody")}</p>
+  </Modal>
+{/if}
+
+{#if done}
+  <Modal variant="info" title={done.title} onClose={() => (done = null)}>
+    <div class="flex flex-col gap-2 text-[0.85rem] text-text">
+      {#each done.lines as line}
+        <p>{line}</p>
+      {/each}
+    </div>
   </Modal>
 {/if}
 

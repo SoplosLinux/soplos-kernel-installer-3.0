@@ -1,13 +1,14 @@
 // Provisional Easy Anti-Cheat v2 support using the signed Debian kernel and
-// shim, without altering the user's primary bootloader on Limine/systemd-boot.
+// shim. GRUB gets an extra entry; systemd-boot gets shim in front of it, so the
+// EAC entry can be picked from its menu; Limine keeps a separate firmware entry.
 
-use crate::bootloader;
 use crate::build::nvidia;
 use crate::privileged::{self, Op};
 use serde::Serialize;
 use std::fs;
+use std::io::{BufRead, BufReader};
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
 use tauri::{AppHandle, Emitter};
 
 const EAC_CONF: &str = "/etc/soplos-eac.conf";
@@ -61,19 +62,29 @@ fn configured_loader() -> Option<String> {
         .filter(|v| valid_loader(v))
 }
 
+/// The boot loader of this computer, read from the EFI partition as the Secure
+/// Boot page does: as root when it is mounted with `umask=0077`, as SLI leaves
+/// it. The one the firmware started this time wins; with shim in front (its
+/// folder holds no boot loader) the only kind found is the answer. "unknown"
+/// when it cannot be told, so the page never guesses one.
 fn detect_loader() -> String {
-    let loaders = bootloader::detect();
-    if let Some(active) = loaders.iter().find(|l| l.active).or_else(|| loaders.first()) {
-        return active.id.clone();
+    let ids: Vec<String> = crate::commands::secure_boot::read_esp_state(None, None, false)
+        .bootloaders
+        .into_iter()
+        .map(|l| if l.active { format!("*{}", l.id) } else { l.id })
+        .collect();
+    pick_loader(&ids, Path::new("/etc/limine-soplos/install.conf").is_file())
+}
+
+/// `ids` are the kinds found on the EFI partition, the active one marked with `*`.
+fn pick_loader(ids: &[String], limine_soplos: bool) -> String {
+    if let Some(active) = ids.iter().find_map(|id| id.strip_prefix('*')) {
+        return active.to_string();
     }
-    if Path::new("/etc/limine-soplos/install.conf").is_file() {
-        "limine".to_string()
-    } else if Path::new(bootloader::ESP).join("loader/loader.conf").is_file() {
-        "systemd-boot".to_string()
-    } else if Path::new("/boot/grub/grub.cfg").is_file() {
-        "grub".to_string()
-    } else {
-        "unknown".to_string()
+    match ids {
+        [only] => only.clone(),
+        [] if limine_soplos => "limine".to_string(),
+        _ => "unknown".to_string(),
     }
 }
 
@@ -122,7 +133,8 @@ pub fn get_eac_state() -> EacState {
     let efi = Path::new("/sys/firmware/efi").exists();
     let configured = Path::new(EAC_CONF).is_file();
     let configured_loader = configured_loader();
-    let detected_loader = detect_loader();
+    // Once configured, the loader is known: no need to ask for the password again.
+    let detected_loader = configured_loader.clone().unwrap_or_else(detect_loader);
     let debian_kernel = newest_debian_kernel();
     let running_kernel = read_trimmed("/proc/sys/kernel/osrelease");
     let running_debian_kernel = running_kernel.ends_with("-amd64");
@@ -186,12 +198,29 @@ pub fn run_script(action: &str, loader: Option<&str>) -> Result<(), String> {
         }
         cmd.env("SOPLOS_EAC_LOADER", l);
     }
-    let status = cmd.status().map_err(|e| format!("soplos-eac.sh: {e}"))?;
+    // stderr is read here to keep the reason the script gives ("ERROR: ..."), and
+    // passed on, so the log of the administrator step still has every line.
+    let mut child = cmd.stderr(Stdio::piped()).spawn().map_err(|e| format!("soplos-eac.sh: {e}"))?;
+    let mut reason: Option<String> = None;
+    if let Some(stderr) = child.stderr.take() {
+        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            eprintln!("{line}");
+            if let Some(text) = error_text(&line) {
+                reason = Some(text);
+            }
+        }
+    }
+    let status = child.wait().map_err(|e| format!("soplos-eac.sh: {e}"))?;
     if status.success() {
         Ok(())
     } else {
-        Err(format!("soplos-eac.sh {action} failed"))
+        Err(reason.unwrap_or_else(|| format!("soplos-eac.sh {action} failed")))
     }
+}
+
+/// The reason of a line of the script that stops it: "ERROR: <reason>".
+fn error_text(line: &str) -> Option<String> {
+    line.trim().strip_prefix("ERROR:").map(str::trim).filter(|t| !t.is_empty()).map(str::to_string)
 }
 
 fn emit_line(app: &AppHandle) -> impl FnMut(&str) + '_ {
@@ -216,4 +245,41 @@ pub fn eac_boot(app: AppHandle) -> Result<(), String> {
 #[tauri::command(async)]
 pub fn eac_remove(app: AppHandle) -> Result<(), String> {
     privileged::run_as_root(&[Op::EacRemove], emit_line(&app))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ids(list: &[&str]) -> Vec<String> {
+        list.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn the_active_loader_wins() {
+        assert_eq!(pick_loader(&ids(&["grub", "*systemd-boot"]), false), "systemd-boot");
+    }
+
+    #[test]
+    fn a_single_loader_behind_shim_is_the_answer() {
+        assert_eq!(pick_loader(&ids(&["systemd-boot"]), false), "systemd-boot");
+    }
+
+    #[test]
+    fn nothing_readable_or_several_loaders_is_unknown() {
+        assert_eq!(pick_loader(&ids(&[]), false), "unknown");
+        assert_eq!(pick_loader(&ids(&["grub", "limine"]), false), "unknown");
+    }
+
+    #[test]
+    fn the_reason_of_the_script_is_kept() {
+        assert_eq!(error_text("ERROR: no se pudo reinstalar shim-signed").as_deref(), Some("no se pudo reinstalar shim-signed"));
+        assert_eq!(error_text("AVISO: algo"), None);
+        assert_eq!(error_text("ERROR:   "), None);
+    }
+
+    #[test]
+    fn limine_soplos_tells_limine_when_nothing_is_found() {
+        assert_eq!(pick_loader(&ids(&[]), true), "limine");
+    }
 }

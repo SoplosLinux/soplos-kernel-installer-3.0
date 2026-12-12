@@ -9,12 +9,22 @@
 #   sudo soplos-eac refresh            update after a kernel change (run by a hook)
 #
 # GRUB: an extra GRUB entry; the chain is shim (Microsoft) -> GRUB (Debian) -> kernel (Debian).
-# systemd-boot and Limine: the normal boot loader stays as it is. A separate firmware
-# entry "Soplos EAC" (shim -> systemd-boot signed by Debian -> Debian kernel) is used
-# for one boot only (BootNext), as CachyOS does with its own key.
+# systemd-boot: SLI installs the systemd-boot of Debian (signed by Debian) and takes shim
+# out, so with Secure Boot on the firmware refuses it: the firmware only trusts
+# Microsoft, and Debian's signature is only trusted by shim. Installing shim-signed puts
+# shim back in front of it: the systemd-boot package of Debian does that by itself (its
+# trigger on /usr/lib/shim) with a firmware entry, first in the boot order, that starts
+# shim -> \EFI\systemd\systemd-bootx64.efi. shim-signed asks for "grub-efi-amd64-bin |
+# systemd-boot", so GRUB does not come in. The EAC entry is one more entry of the same
+# menu: it can be picked there or set as the default one in the systemd-boot editor.
+# Limine: the normal boot loader stays as it is. A separate firmware entry "Soplos EAC"
+# (shim -> systemd-boot signed by Debian -> Debian kernel) is used for one boot only
+# (BootNext), as CachyOS does with its own key.
 #
 # Requirements: https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2
-set -euo pipefail
+set -Eeuo pipefail
+# An unexpected failure stops the script: it always says where, so the window can show it.
+trap 'echo "ERROR: fallo inesperado en la línea $LINENO: $BASH_COMMAND" >&2' ERR
 export PATH="/usr/local/sbin:/usr/sbin:/sbin:$PATH"
 
 CONF=/etc/soplos-eac.conf
@@ -132,10 +142,98 @@ EOF
     update-grub
 }
 
-# --- systemd-boot and Limine: separate launcher ------------------------------------
+# --- systemd-boot and Limine: the EAC entry of the systemd-boot menu ----------------
+
+# Kernel and initrd on the EFI partition, where systemd-boot can read them, and
+# the EAC entry that starts them.
+esp_entry_apply() {
+    local need free cmd
+    need=$(du -kc "$KIMG" "$KINITRD" | tail -n 1 | cut -f1)
+    free=$(df -k --output=avail "$ESP" | tail -n 1)
+    [ -f "$ESP/soplos-eac/vmlinuz" ] && free=$((free + $(du -kc "$ESP/soplos-eac/vmlinuz" "$ESP/soplos-eac/initrd.img" 2>/dev/null | tail -n 1 | cut -f1)))
+    [ "$free" -gt "$need" ] || die "la partición EFI tiene $((free/1024)) MiB libres y hacen falta $((need/1024)) MiB"
+    install -d "$ESP/soplos-eac" "$ESP/loader/entries"
+    install -m 644 "$KIMG" "$ESP/soplos-eac/vmlinuz"
+    install -m 644 "$KINITRD" "$ESP/soplos-eac/initrd.img"
+    cmd=$(base_cmdline)
+    cat > "$ESP/loader/entries/$SD_ENTRY" <<EOF
+title   Soplos Linux - Easy Anti-Cheat (Debian $KVER)
+linux   /soplos-eac/vmlinuz
+initrd  /soplos-eac/initrd.img
+options $cmd
+EOF
+}
+
+# --- systemd-boot: shim in front of the systemd-boot of Debian ----------------------
+
+# The folder of shim on the EFI partition: the systemd-boot package names it
+# after the ID of os-release.
+shim_vendor() {
+    local ID=""
+    . /etc/os-release 2>/dev/null || . /usr/lib/os-release
+    echo "${ID:-debian}"
+}
+
+# Number of the firmware entry that starts that shim, empty if there is none.
+# The systemd-boot package creates it with --loader "EFI/<vendor>/shimx64.efi", so
+# efibootmgr shows the path without the first backslash (EFI\soplos\shimx64.efi) and
+# the second stage after it in UTF-16 hex: only the path is looked for.
+sd_shim_num() {
+    local vendor
+    vendor=$(shim_vendor)
+    efibootmgr | grep -i "EFI\\\\$vendor\\\\shimx64\\.efi" | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\).*/\1/p' | head -n 1 || true
+}
+
+# The separate firmware entry and loader of the earlier versions, not needed with
+# shim in front of systemd-boot.
+sd_legacy_remove() {
+    local num
+    while num=$(fw_num) && [ -n "$num" ]; do efibootmgr -b "$num" -B >/dev/null || break; done
+    rm -rf "$ESP/EFI/soplos-eac" "$BIN_DIR"
+}
+
+sd_apply() {
+    local num first
+    # From the kernel hook dpkg is running: no apt there, only the kernel copy.
+    if [ "${REFRESH:-0}" != 1 ]; then
+        sbverify --list /usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed 2>/dev/null | grep -q "Debian Secure Boot" \
+            || die "no está instalado el systemd-boot firmado por Debian (systemd-boot-efi-amd64-signed)"
+        # With signed GRUB installed, the systemd-boot package leaves the EFI partition to GRUB.
+        [ -f /usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed ] \
+            && die "está instalado el GRUB firmado (grub-efi-amd64-signed): con él, systemd-boot no pone shim delante"
+        sd_legacy_remove
+        if dpkg-query -W -f='${Status}' shim-signed 2>/dev/null | grep -q 'install ok installed'; then
+            # Already installed but without its entry: unpacking it again fires the trigger of
+            # systemd-boot on /usr/lib/shim, which only puts shim back (dpkg-reconfigure would
+            # also run bootctl update, which adds firmware entries of its own).
+            [ -n "$(sd_shim_num)" ] || apt-get install -y --reinstall shim-signed || die "no se pudo reinstalar shim-signed"
+        else
+            apt-get install -y shim-signed || die "no se pudo instalar shim-signed"
+        fi
+        num=$(sd_shim_num)
+        [ -n "$num" ] || die "no se ha creado la entrada de la BIOS con shim delante de systemd-boot"
+        first=$(efibootmgr | sed -n 's/^BootOrder: //p' | cut -d, -f1)
+        if [ "${first^^}" = "${num^^}" ]; then
+            say "Entrada de la BIOS: Boot$num, shim -> systemd-boot de Debian (la primera del orden de arranque)"
+        else
+            warn "la entrada Boot$num (shim -> systemd-boot) no es la primera del orden de arranque: ponla la primera en la BIOS"
+        fi
+    fi
+    esp_entry_apply
+}
+
+sd_remove() {
+    local conf="$ESP/loader/loader.conf"
+    rm -rf "$ESP/soplos-eac" "$ESP/loader/entries/$SD_ENTRY"
+    # The editor may have made it the default entry: that line goes with it.
+    if [ -f "$conf" ]; then sed -i "/^default[[:space:]]\+$SD_ENTRY[[:space:]]*$/d" "$conf"; fi
+    sd_legacy_remove
+}
+
+# --- Limine: separate launcher -------------------------------------------------------
 
 # Signed binaries of Debian, taken out of their packages without running their
-# scripts (shim-signed would pull GRUB in and run grub-install).
+# scripts: on a Limine system shim-signed would pull grub-efi-amd64-bin in.
 fetch_binaries() {
     local tmp p
     tmp=$(mktemp -d)
@@ -152,29 +250,16 @@ fetch_binaries() {
 }
 
 launcher_apply() {
-    local dev disk part need free num cmd
+    local dev disk part num
     fetch_binaries
-    # Kernel and initrd on the EFI partition, where systemd-boot can read them.
-    need=$(du -kc "$KIMG" "$KINITRD" | tail -n 1 | cut -f1)
-    free=$(df -k --output=avail "$ESP" | tail -n 1)
-    [ -f "$ESP/soplos-eac/vmlinuz" ] && free=$((free + $(du -kc "$ESP/soplos-eac/vmlinuz" "$ESP/soplos-eac/initrd.img" 2>/dev/null | tail -n 1 | cut -f1)))
-    [ "$free" -gt "$need" ] || die "la partición EFI tiene $((free/1024)) MiB libres y hacen falta $((need/1024)) MiB"
-    install -d "$ESP/soplos-eac" "$ESP/EFI/soplos-eac" "$ESP/loader/entries"
-    install -m 644 "$KIMG" "$ESP/soplos-eac/vmlinuz"
-    install -m 644 "$KINITRD" "$ESP/soplos-eac/initrd.img"
+    esp_entry_apply
     # shim starts grubx64.efi from its own folder: there goes the systemd-boot of Debian.
+    install -d "$ESP/EFI/soplos-eac"
     install -m 644 "$BIN_DIR/shimx64.efi" "$ESP/EFI/soplos-eac/shimx64.efi"
     install -m 644 "$BIN_DIR/mmx64.efi" "$ESP/EFI/soplos-eac/mmx64.efi"
     install -m 644 "$BIN_DIR/systemd-bootx64.efi" "$ESP/EFI/soplos-eac/grubx64.efi"
-    cmd=$(base_cmdline)
-    cat > "$ESP/loader/entries/$SD_ENTRY" <<EOF
-title   Soplos Linux - Easy Anti-Cheat (Debian $KVER)
-linux   /soplos-eac/vmlinuz
-initrd  /soplos-eac/initrd.img
-options $cmd
-EOF
     # With Limine nothing else reads loader.conf: make the EAC entry start at once.
-    if [ "$LOADER" = limine ] && [ ! -f "$ESP/loader/loader.conf" ]; then
+    if [ ! -f "$ESP/loader/loader.conf" ]; then
         printf 'default %s\ntimeout 0\n' "$SD_ENTRY" > "$ESP/loader/loader.conf"
     fi
     # Firmware entry, kept out of the boot order.
@@ -203,7 +288,8 @@ apply() {
     find_kernel || die "no hay ningún kernel de Debian instalado"
     case "$LOADER" in
         grub) grub_apply;;
-        systemd-boot|limine) launcher_apply;;
+        systemd-boot) sd_apply;;
+        limine) launcher_apply;;
         *) die "gestor desconocido: $LOADER";;
     esac
 }
@@ -235,7 +321,10 @@ cmd_setup() {
     echo
     echo "Kernel de Debian: $KVER"
     echo "Gestor: $LOADER"
-    if [ "$LOADER" != grub ]; then
+    if [ "$LOADER" = systemd-boot ]; then
+        echo "Se instalará shim (shim-signed) delante de tu systemd-boot de Debian, para que arranque"
+        echo "con Secure Boot activo, y se añadirá la entrada de Easy Anti-Cheat a su menú."
+    elif [ "$LOADER" = limine ]; then
         echo "Se añadirá una entrada aparte en la BIOS (\"$LABEL\") que solo se usa al jugar."
         echo "Tu gestor actual sigue siendo el de siempre."
     fi
@@ -250,6 +339,11 @@ cmd_setup() {
     echo "Activa Secure Boot en la BIOS si aún no lo está."
     if [ "$LOADER" = grub ]; then
         echo "Para jugar, elige en GRUB 'Soplos Linux - Easy Anti-Cheat', o ejecuta: sudo soplos-eac boot"
+    elif [ "$LOADER" = systemd-boot ]; then
+        echo "Para jugar, elige 'Soplos Linux - Easy Anti-Cheat' en el menú de systemd-boot o márcala como"
+        echo "predeterminada en el editor de systemd-boot."
+        echo "Con Secure Boot activo, desde el menú solo arranca el kernel de Debian: los kernels Soplos"
+        echo "no llevan firma y necesitan Secure Boot desactivado."
     else
         echo "Para jugar, ejecuta: sudo soplos-eac boot"
         echo "No arranques el kernel de Debian desde el menú de $LOADER: ese arranque no pasa las comprobaciones de EAC."
@@ -263,10 +357,14 @@ cmd_refresh() {
     . "$CONF"
     ESP=$(esp_path)
     if ! find_kernel; then
-        [ "$LOADER" = grub ] && { rm -f "$GRUB_ENTRY"; update-grub; }
-        [ "$LOADER" != grub ] && launcher_remove
+        case "$LOADER" in
+            grub) rm -f "$GRUB_ENTRY"; update-grub;;
+            systemd-boot) sd_remove;;
+            *) launcher_remove;;
+        esac
         exit 0
     fi
+    REFRESH=1
     apply
 }
 
@@ -278,12 +376,13 @@ cmd_boot() {
         grep -q '^GRUB_DEFAULT=saved' /etc/default/grub 2>/dev/null \
             || die "con GRUB elige 'Soplos Linux - Easy Anti-Cheat' en el menú al arrancar"
         grub-reboot "$(sed -n "s/^menuentry '\([^']*\)'.*/\1/p" "$GRUB_ENTRY")"
+    elif [ "$LOADER" = systemd-boot ]; then
+        # The EAC entry is in the menu of the systemd-boot of the system: chosen for one boot.
+        bootctl set-oneshot "$SD_ENTRY"
     else
         local num
         num=$(fw_num)
         [ -n "$num" ] || die "no existe la entrada \"$LABEL\" del firmware"
-        # With systemd-boot both copies read the same entries: choose ours for one boot.
-        [ "$LOADER" = systemd-boot ] && bootctl set-oneshot "$SD_ENTRY"
         efibootmgr --bootnext "$num" >/dev/null
     fi
     say "Reiniciando en modo Easy Anti-Cheat..."
@@ -316,9 +415,16 @@ cmd_remove() {
     [ -f "$CONF" ] && . "$CONF" || LOADER=""
     rm -f "$GRUB_ENTRY"
     command -v update-grub >/dev/null && update-grub || true
-    launcher_remove 2>/dev/null || true
+    if [ "$LOADER" = systemd-boot ] && ESP=$(esp_path 2>/dev/null); then
+        sd_remove
+    else
+        launcher_remove 2>/dev/null || true
+    fi
     rm -f $HOOKS "$CONF" "$SELF"
     say "Soplos EAC eliminado. El kernel de Debian sigue instalado: quítalo con apt si no lo quieres."
+    # Without shim the systemd-boot of Debian does not start with Secure Boot on.
+    [ "$LOADER" = systemd-boot ] && echo "shim se queda instalado: sin él, systemd-boot no arranca con Secure Boot activo."
+    true
 }
 
 LOADER=""

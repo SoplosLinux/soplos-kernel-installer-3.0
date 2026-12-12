@@ -577,7 +577,8 @@
     "warnings": {
       "legacy": "Cet ordinateur démarre en mode BIOS hérité. Easy Anti-Cheat v2 nécessite UEFI et Secure Boot.",
       "nvidia": "Un GPU NVIDIA a été détecté. Le pilote propriétaire NVIDIA ne se charge pas en mode EAC (signature des modules obligatoire) ; seuls les GPU AMD et Intel fonctionnent ici.",
-      "personalMok": "Des clés MOK personnelles sont enregistrées dans le firmware. Epic Games rejette les clés MOK personnelles : réinitialisez-les avec \"sudo mokutil --reset\" avant de jouer."
+      "personalMok": "Des clés MOK personnelles sont enregistrées dans le firmware. Epic Games rejette les clés MOK personnelles : réinitialisez-les avec \"sudo mokutil --reset\" avant de jouer.",
+      "unknownLoader": "Le chargeur d'amorçage n'a pas pu être détecté. Choisissez celui que vous utilisez avant de configurer : un mauvais choix peut empêcher l'ordinateur de démarrer."
     },
     "status": {
       "title": "État actuel",
@@ -586,13 +587,15 @@
       "notConfigured": "Non configuré",
       "debianKernel": "Noyau Debian",
       "missingKernel": "Non installé (linux-image-amd64 sera installé)",
-      "detectedLoader": "Chargeur détecté"
+      "detectedLoader": "Chargeur détecté",
+      "unknownLoader": "Non détecté"
     },
     "setup": {
       "loaderLabel": "Chargeur de démarrage",
       "grubNote": "Ajoute une entrée supplémentaire \"Soplos Linux - Easy Anti-Cheat\" à GRUB sans modifier votre démarrage par défaut.",
       "launcherNote": "Crée une entrée firmware séparée (\"Soplos EAC\" avec shim + systemd-boot Debian) utilisée uniquement pour un redémarrage ponctuel. Votre chargeur normal reste intact.",
-      "grubManualBoot": "Dans GRUB, choisissez \"Soplos Linux - Easy Anti-Cheat\" au menu de démarrage (ou définissez GRUB_DEFAULT=saved pour redémarrer directement depuis ici)."
+      "grubManualBoot": "Dans GRUB, choisissez \"Soplos Linux - Easy Anti-Cheat\" au menu de démarrage (ou définissez GRUB_DEFAULT=saved pour redémarrer directement depuis ici).",
+      "systemdBootNote": "Installe shim (shim-signed) devant votre systemd-boot de Debian, pour qu'il démarre avec Secure Boot actif, et ajoute l'entrée Easy Anti-Cheat à son menu. Choisissez-la au démarrage ou définissez-la par défaut dans l'éditeur de systemd-boot."
     },
     "actions": {
       "setup": "Configurer le démarrage EAC",
@@ -627,6 +630,16 @@
       "setup": "Impossible de configurer le mode EAC",
       "boot": "Impossible de redémarrer en mode EAC",
       "remove": "Impossible de supprimer le mode EAC"
+    },
+    "done": {
+      "setupTitle": "Démarrage EAC configuré",
+      "grub": "Activez Secure Boot dans le firmware. Pour jouer, choisissez « Soplos Linux - Easy Anti-Cheat » dans le menu de GRUB.",
+      "systemdBoot": "Activez Secure Boot dans le firmware. Pour jouer, choisissez « Soplos Linux - Easy Anti-Cheat » dans le menu de systemd-boot ou définissez-la par défaut dans l'éditeur de systemd-boot. Avec Secure Boot actif, seul le noyau Debian démarre : les noyaux Soplos ne sont pas signés et nécessitent Secure Boot désactivé.",
+      "limine": "Activez Secure Boot dans le firmware. Pour jouer, utilisez « Redémarrer en mode EAC » ou choisissez « Soplos EAC » dans le menu de démarrage du firmware.",
+      "verify": "Une fois dans le démarrage EAC, revenez à cet onglet pour voir les vérifications.",
+      "removeTitle": "Mode EAC supprimé",
+      "remove": "L'entrée Easy Anti-Cheat et ses fichiers ont été supprimés. Le noyau Debian reste installé.",
+      "removeShim": "shim reste installé : sans lui, systemd-boot ne démarre pas avec Secure Boot actif."
     }
   }
 }

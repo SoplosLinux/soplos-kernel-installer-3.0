@@ -577,7 +577,8 @@
     "warnings": {
       "legacy": "Компьютер загружен в режиме Legacy BIOS. Easy Anti-Cheat v2 требует UEFI и Secure Boot.",
       "nvidia": "Обнаружена видеокарта NVIDIA. Проприетарный драйвер NVIDIA не загружается в режиме EAC (обязательная проверка подписей модулей); работают только AMD и Intel.",
-      "personalMok": "В прошивке зарегистрированы личные ключи MOK. Epic Games отклоняет личные ключи MOK: сбросьте их командой \"sudo mokutil --reset\" перед игрой."
+      "personalMok": "В прошивке зарегистрированы личные ключи MOK. Epic Games отклоняет личные ключи MOK: сбросьте их командой \"sudo mokutil --reset\" перед игрой.",
+      "unknownLoader": "Не удалось определить загрузчик. Выберите используемый загрузчик перед настройкой: неверный выбор может привести к тому, что компьютер не загрузится."
     },
     "status": {
       "title": "Текущее состояние",
@@ -586,13 +587,15 @@
       "notConfigured": "Не настроено",
       "debianKernel": "Ядро Debian",
       "missingKernel": "Не установлено (будет установлен linux-image-amd64)",
-      "detectedLoader": "Обнаруженный загрузчик"
+      "detectedLoader": "Обнаруженный загрузчик",
+      "unknownLoader": "Не определён"
     },
     "setup": {
       "loaderLabel": "Загрузчик",
       "grubNote": "Добавляет дополнительный пункт \"Soplos Linux - Easy Anti-Cheat\" в GRUB без изменения загрузки по умолчанию.",
       "launcherNote": "Создаёт отдельную запись прошивки (\"Soplos EAC\" с shim + systemd-boot Debian) только для одноразовой перезагрузки. Ваш обычный загрузчик не изменяется.",
-      "grubManualBoot": "В GRUB выберите \"Soplos Linux - Easy Anti-Cheat\" в меню загрузки (или задайте GRUB_DEFAULT=saved для перезагрузки отсюда)."
+      "grubManualBoot": "В GRUB выберите \"Soplos Linux - Easy Anti-Cheat\" в меню загрузки (или задайте GRUB_DEFAULT=saved для перезагрузки отсюда).",
+      "systemdBootNote": "Устанавливает shim (shim-signed) перед вашим systemd-boot из Debian, чтобы он запускался с включённым Secure Boot, и добавляет запись Easy Anti-Cheat в его меню. Выберите её при загрузке или сделайте записью по умолчанию в редакторе systemd-boot."
     },
     "actions": {
       "setup": "Настроить загрузку EAC",
@@ -627,6 +630,16 @@
       "setup": "Не удалось настроить режим EAC",
       "boot": "Не удалось перезагрузиться в режим EAC",
       "remove": "Не удалось удалить режим EAC"
+    },
+    "done": {
+      "setupTitle": "Загрузка EAC настроена",
+      "grub": "Включите Secure Boot в прошивке. Чтобы играть, выберите «Soplos Linux - Easy Anti-Cheat» в меню GRUB.",
+      "systemdBoot": "Включите Secure Boot в прошивке. Чтобы играть, выберите «Soplos Linux - Easy Anti-Cheat» в меню systemd-boot или сделайте её записью по умолчанию в редакторе systemd-boot. При включённом Secure Boot загружается только ядро Debian: ядра Soplos не подписаны и требуют отключённого Secure Boot.",
+      "limine": "Включите Secure Boot в прошивке. Чтобы играть, используйте «Перезагрузиться в режим EAC» или выберите «Soplos EAC» в меню загрузки прошивки.",
+      "verify": "Загрузившись в режим EAC, вернитесь на эту вкладку, чтобы увидеть проверки.",
+      "removeTitle": "Режим EAC удалён",
+      "remove": "Запись Easy Anti-Cheat и её файлы удалены. Ядро Debian остаётся установленным.",
+      "removeShim": "shim остаётся установленным: без него systemd-boot не запускается с включённым Secure Boot."
     }
   }
 }
