@@ -34,8 +34,9 @@ GRUB_ENTRY=/etc/grub.d/42_soplos_eac
 BIN_DIR=/usr/lib/soplos-eac
 LABEL="Soplos EAC"
 SD_ENTRY=soplos-eac.conf
-EAC_OPTS="lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 iommu.passthrough=0"
-grep -q GenuineIntel /proc/cpuinfo && EAC_OPTS="$EAC_OPTS intel_iommu=on"
+# intel_iommu=on goes on every processor: on a full AMD computer the IOMMU check only
+# passed with it (seen on bare metal by the community).
+EAC_OPTS="lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 iommu.passthrough=0 intel_iommu=on"
 
 say()  { echo "==> $*"; }
 warn() { echo "AVISO: $*" >&2; }
