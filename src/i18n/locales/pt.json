@@ -31,6 +31,10 @@
         "label": "Easy Anti-Cheat",
         "title": "Easy Anti-Cheat"
       }
+    },
+    "closeBlocked": {
+      "title": "Não é possível fechar durante a compilação",
+      "text": "Há uma compilação em curso. Cancele-a antes de fechar o programa: ao cancelar, a pasta de compilação é apagada."
     }
   },
   "sidebar": {
@@ -154,7 +158,6 @@
       "schedExt": "Escalonadores (sched_ext)",
       "schedExtSlow": "Precisa da informação de depuração do kernel, por isso este kernel demora mais a compilar.",
       "schedExtZen": "O Zen substitui o escalonador do kernel, por isso este kernel não o pode ter.",
-      "reuse": "Reutilizar as fontes de uma compilação anterior ({size} GB)",
       "release": "Chamar-se-á {release}",
       "back": "Voltar",
       "next": "Seguinte",
@@ -189,8 +192,6 @@
       "restart": "Reiniciar agora",
       "installed": "Ver kernels instalados",
       "again": "Compilar outro",
-      "clean": "Libertar os ficheiros de compilação",
-      "cleaned": "{size} GB libertados",
       "failedTitle": "A compilação falhou",
       "cancelledTitle": "A compilação foi cancelada",
       "backRecipe": "Voltar à receita"
@@ -515,9 +516,8 @@
     }
   },
   "cancel": {
-    "question": "Quer manter a pasta de compilação? Mantê-la permite reutilizar o que foi transferido na próxima compilação.",
-    "keep": "Manter a pasta",
-    "delete": "Apagar a pasta"
+    "question": "A pasta de compilação (~/kernel_build) será apagada por completo. O registo é mantido.",
+    "delete": "Cancelar a compilação"
   },
   "times": {
     "title": "O tempo que cada kernel demorou a compilar"
@@ -566,7 +566,7 @@
     "doneTitle": "Todos os kernels foram compilados",
     "doneText": "{n} kernels foram guardados em {dest}.",
     "failedTitle": "Uma compilação falhou",
-    "failedText": "Tinham terminado {n} kernels antes. As fontes e o registo do que falhou ficam em {folder}.",
+    "failedText": "Foram concluídos {n} kernels antes. A pasta de compilação foi apagada; o registo do que falhou está em {folder}.",
     "cancelledTitle": "A fila foi cancelada",
     "cancelledText": "Tinham terminado {n} kernels antes.",
     "again": "Nova fila"

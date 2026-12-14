@@ -33,7 +33,6 @@ pub fn run() {
             commands::system::get_running_kernel,
             commands::system::get_environment_info,
             commands::stats::get_system_stats,
-            commands::kernel_build::clean_build_dir,
             commands::kernel_build::get_build_times,
             commands::hardware::get_hardware_info,
             commands::kernel_build::list_kernel_versions,
@@ -41,11 +40,9 @@ pub fn run() {
             commands::kernel_build::start_build,
             commands::kernel_build::cancel_build,
             commands::kernel_build::get_build_job,
-            commands::kernel_build::get_build_sources,
             commands::kernel_build::get_batch_queue,
             commands::kernel_build::start_batch,
             commands::kernel_build::batch_built,
-            commands::kernel_build::clean_build_files,
             commands::secure_boot::get_secure_boot_state,
             commands::secure_boot::sb_generate_keys,
             commands::secure_boot::sb_install_tools,
@@ -75,6 +72,27 @@ pub fn run() {
             commands::soplos_kernels::repo_refresh,
             commands::soplos_kernels::kernel_package_action,
         ])
+        // A folder of the builds left by a build that was killed (the program
+        // closed by force, the power cut) goes when the program starts: only one
+        // copy runs, so no build is using it.
+        .setup(|_app| {
+            if let Err(e) = build::pipeline::purge_build_dir() {
+                eprintln!("{e}");
+            }
+            Ok(())
+        })
+        // The window does not close while a kernel is built: the build would be
+        // left half done, with tens of GB in the home folder. It has to be
+        // cancelled first; the window is told, to say so.
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if build::pipeline::snapshot().running {
+                    api.prevent_close();
+                    use tauri::Emitter;
+                    let _ = window.emit("close-blocked", ());
+                }
+            }
+        })
         .run(tauri::generate_context!())
         .expect("error while running Soplos Kernel Installer");
 }

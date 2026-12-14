@@ -95,20 +95,9 @@ export async function initBuild() {
 }
 
 /**
- * Cancels the build that runs, and when `deleteFolder` is true deletes the folder
- * of the builds once the build has stopped, as the 2.x program did.
+ * Cancels the build that runs. The program deletes the folder of the builds
+ * itself when the build has stopped, as with any end of a build.
  */
-export async function cancelBuild(deleteFolder: boolean) {
+export async function cancelBuild() {
   await api.invoke("cancel_build");
-  if (!deleteFolder) return;
-  // The programs of the build stop a moment after the order: the folder is
-  // deleted when the build says it is over, and not under their feet.
-  for (let i = 0; i < 150 && get(job).running; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-  }
-  try {
-    await api.invoke("clean_build_dir");
-  } catch (error) {
-    console.error("Failed to delete the folder of the builds", error);
-  }
 }

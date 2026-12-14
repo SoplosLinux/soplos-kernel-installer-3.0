@@ -31,6 +31,10 @@
         "label": "Easy Anti-Cheat",
         "title": "Easy Anti-Cheat"
       }
+    },
+    "closeBlocked": {
+      "title": "Cannot close while building",
+      "text": "A build is running. Cancel it before closing the program: cancelling deletes the build folder."
     }
   },
   "sidebar": {
@@ -154,7 +158,6 @@
       "schedExt": "Schedulers (sched_ext)",
       "schedExtSlow": "It needs the debug information of the kernel, so this kernel takes longer to compile.",
       "schedExtZen": "Zen replaces the scheduler of the kernel, so this kernel cannot have it.",
-      "reuse": "Reuse the sources of an earlier build ({size} GB)",
       "release": "It will be called {release}",
       "back": "Back",
       "next": "Next",
@@ -189,8 +192,6 @@
       "restart": "Restart now",
       "installed": "See installed kernels",
       "again": "Build another",
-      "clean": "Free the build files",
-      "cleaned": "{size} GB freed",
       "failedTitle": "The build failed",
       "cancelledTitle": "The build was cancelled",
       "backRecipe": "Back to the recipe"
@@ -515,9 +516,8 @@
     }
   },
   "cancel": {
-    "question": "Do you want to keep the folder of the builds? Keeping it lets the next build reuse what was downloaded.",
-    "keep": "Keep the folder",
-    "delete": "Delete the folder"
+    "question": "The build folder (~/kernel_build) will be deleted whole. The log is kept.",
+    "delete": "Cancel the build"
   },
   "times": {
     "title": "How long each kernel took to build"
@@ -566,7 +566,7 @@
     "doneTitle": "All the kernels were built",
     "doneText": "{n} kernels were saved in {dest}.",
     "failedTitle": "A build failed",
-    "failedText": "{n} kernels were finished before it. The sources and the log of the one that failed are kept in {folder}.",
+    "failedText": "{n} kernels were finished before. The build folder has been deleted; the log of the one that failed is in {folder}.",
     "cancelledTitle": "The queue was cancelled",
     "cancelledText": "{n} kernels were finished before.",
     "again": "New queue"

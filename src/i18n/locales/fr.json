@@ -31,6 +31,10 @@
         "label": "Easy Anti-Cheat",
         "title": "Easy Anti-Cheat"
       }
+    },
+    "closeBlocked": {
+      "title": "Impossible de fermer pendant une compilation",
+      "text": "Une compilation est en cours. Annulez-la avant de fermer le programme : l'annulation supprime le dossier de compilation."
     }
   },
   "sidebar": {
@@ -154,7 +158,6 @@
       "schedExt": "Ordonnanceurs (sched_ext)",
       "schedExtSlow": "Il a besoin des informations de débogage du noyau, donc ce noyau met plus de temps à compiler.",
       "schedExtZen": "Zen remplace l'ordonnanceur du noyau, donc ce noyau ne peut pas l'avoir.",
-      "reuse": "Réutiliser les sources d'une compilation précédente ({size} Go)",
       "release": "Il s'appellera {release}",
       "back": "Retour",
       "next": "Suivant",
@@ -189,8 +192,6 @@
       "restart": "Redémarrer maintenant",
       "installed": "Voir les noyaux installés",
       "again": "En compiler un autre",
-      "clean": "Libérer les fichiers de compilation",
-      "cleaned": "{size} Go libérés",
       "failedTitle": "La compilation a échoué",
       "cancelledTitle": "La compilation a été annulée",
       "backRecipe": "Retour à la recette"
@@ -515,9 +516,8 @@
     }
   },
   "cancel": {
-    "question": "Voulez-vous conserver le dossier de compilation ? Le conserver permet de réutiliser ce qui a été téléchargé lors de la prochaine compilation.",
-    "keep": "Conserver le dossier",
-    "delete": "Supprimer le dossier"
+    "question": "Le dossier de compilation (~/kernel_build) sera entièrement supprimé. Le journal est conservé.",
+    "delete": "Annuler la compilation"
   },
   "times": {
     "title": "Le temps de compilation de chaque noyau"
@@ -566,7 +566,7 @@
     "doneTitle": "Tous les noyaux ont été compilés",
     "doneText": "{n} noyaux ont été enregistrés dans {dest}.",
     "failedTitle": "Une compilation a échoué",
-    "failedText": "{n} noyaux étaient terminés avant. Les sources et le journal de celui qui a échoué sont gardés dans {folder}.",
+    "failedText": "{n} noyaux ont été terminés avant. Le dossier de compilation a été supprimé ; le journal de celui qui a échoué se trouve dans {folder}.",
     "cancelledTitle": "La file a été annulée",
     "cancelledText": "{n} noyaux étaient terminés avant.",
     "again": "Nouvelle file"

@@ -31,6 +31,10 @@
         "label": "Easy Anti-Cheat",
         "title": "Easy Anti-Cheat"
       }
+    },
+    "closeBlocked": {
+      "title": "No se puede cerrar mientras se compila",
+      "text": "Hay una compilación en marcha. Cancélala antes de cerrar el programa: al cancelar se borra la carpeta de compilación."
     }
   },
   "sidebar": {
@@ -154,7 +158,6 @@
       "schedExt": "Planificadores (sched_ext)",
       "schedExtSlow": "Necesita la información de depuración del kernel, así que este kernel tarda más en compilarse.",
       "schedExtZen": "Zen sustituye el planificador del kernel, así que este kernel no puede llevarlo.",
-      "reuse": "Reutilizar las fuentes de una compilación anterior ({size} GB)",
       "release": "Se llamará {release}",
       "back": "Atrás",
       "next": "Siguiente",
@@ -189,8 +192,6 @@
       "restart": "Reiniciar ahora",
       "installed": "Ver kernels instalados",
       "again": "Compilar otro",
-      "clean": "Liberar los archivos de compilación",
-      "cleaned": "{size} GB liberados",
       "failedTitle": "La compilación ha fallado",
       "cancelledTitle": "La compilación se ha cancelado",
       "backRecipe": "Volver a la receta"
@@ -515,9 +516,8 @@
     }
   },
   "cancel": {
-    "question": "¿Quieres conservar la carpeta de compilación? Conservarla permite reutilizar lo descargado en la próxima compilación.",
-    "keep": "Conservar la carpeta",
-    "delete": "Borrar la carpeta"
+    "question": "La carpeta de compilación (~/kernel_build) se borrará entera. El registro se conserva.",
+    "delete": "Cancelar la compilación"
   },
   "times": {
     "title": "Lo que tardó en compilarse cada kernel"
@@ -566,7 +566,7 @@
     "doneTitle": "Se han compilado todos los kernels",
     "doneText": "Se han guardado {n} kernels en {dest}.",
     "failedTitle": "Ha fallado una compilación",
-    "failedText": "Se terminaron {n} kernels antes. Las fuentes y el registro del que falló se conservan en {folder}.",
+    "failedText": "Se terminaron {n} kernels antes. La carpeta de compilación se ha borrado; el registro del que falló está en {folder}.",
     "cancelledTitle": "La cola se ha cancelado",
     "cancelledText": "Se terminaron {n} kernels antes.",
     "again": "Nueva cola"

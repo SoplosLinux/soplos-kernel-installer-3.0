@@ -10,8 +10,6 @@ use crate::build::versions::{self, KernelVersion};
 use crate::commands::hardware::{cpu_model, psabi_level};
 use serde::Serialize;
 use std::fs;
-use std::path::Path;
-use std::process::Command;
 use tauri::AppHandle;
 
 #[derive(Serialize)]
@@ -46,27 +44,6 @@ pub struct BuildEnvironment {
     pub goals: Vec<Goal>,
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct BuildSources {
-    pub exists: bool,
-    pub size: u64,
-}
-
-fn free_bytes(dir: &Path) -> u64 {
-    // The folder may not exist yet: ask about the first one that does.
-    let mut probe = dir.to_path_buf();
-    while !probe.exists() {
-        if !probe.pop() {
-            break;
-        }
-    }
-    let out = Command::new("df").args(["-B1", "--output=avail"]).arg(&probe).output();
-    out.ok()
-        .and_then(|o| String::from_utf8_lossy(&o.stdout).lines().nth(1).and_then(|l| l.trim().parse::<u64>().ok()))
-        .unwrap_or(0)
-}
-
 // The sources DKMS builds are in /usr/src/nvidia-<version>.
 fn driver_version() -> Option<String> {
     let mut found: Vec<String> = fs::read_dir("/usr/src")
@@ -96,7 +73,7 @@ pub fn get_build_environment() -> BuildEnvironment {
         cpu,
         cpu_threads: std::thread::available_parallelism().map(|n| n.get() as u32).unwrap_or(1),
         march: format!("v{}", psabi_level().clamp(1, 4)),
-        free_bytes: free_bytes(&dir),
+        free_bytes: pipeline::free_bytes(&dir),
         build_dir: dir.to_string_lossy().to_string(),
         deps: deps::check(),
         nvidia: NvidiaInfo { present, driver: if present { driver_version() } else { None } },
@@ -123,19 +100,6 @@ pub fn get_build_job() -> Snapshot {
     pipeline::snapshot()
 }
 
-#[tauri::command(async)]
-pub fn get_build_sources(version: String) -> BuildSources {
-    let size = pipeline::files_size(&version);
-    let exists = pipeline::files_of(&version).map(|(source, _)| source.join("Makefile").is_file()).unwrap_or(false);
-    BuildSources { exists, size }
-}
-
-/// Removes the sources and the download of a version. Returns what it freed.
-#[tauri::command(async)]
-pub fn clean_build_files(version: String) -> Result<u64, String> {
-    pipeline::clean_files(&version)
-}
-
 /// How long the kernels took to build, the newest first.
 #[tauri::command(async)]
 pub fn get_build_times() -> Vec<crate::build::times::BuildTime> {
@@ -143,13 +107,6 @@ pub fn get_build_times() -> Vec<crate::build::times::BuildTime> {
     all.reverse();
     all.truncate(100);
     all
-}
-
-/// Deletes the folder of the builds (`~/kernel_build`) after a build was
-/// cancelled. Returns what it freed.
-#[tauri::command(async)]
-pub fn clean_build_dir() -> Result<u64, String> {
-    pipeline::remove_build_dir()
 }
 
 /// The kernels of a release, for a channel ("", "rc", "lts" or "eol").

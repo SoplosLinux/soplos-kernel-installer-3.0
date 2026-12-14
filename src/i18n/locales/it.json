@@ -31,6 +31,10 @@
         "label": "Easy Anti-Cheat",
         "title": "Easy Anti-Cheat"
       }
+    },
+    "closeBlocked": {
+      "title": "Impossibile chiudere durante la compilazione",
+      "text": "È in corso una compilazione. Annullala prima di chiudere il programma: annullando si elimina la cartella di compilazione."
     }
   },
   "sidebar": {
@@ -154,7 +158,6 @@
       "schedExt": "Scheduler (sched_ext)",
       "schedExtSlow": "Richiede le informazioni di debug del kernel, quindi questo kernel impiega più tempo a compilare.",
       "schedExtZen": "Zen sostituisce lo scheduler del kernel, quindi questo kernel non può averlo.",
-      "reuse": "Riusa i sorgenti di una compilazione precedente ({size} GB)",
       "release": "Si chiamerà {release}",
       "back": "Indietro",
       "next": "Avanti",
@@ -189,8 +192,6 @@
       "restart": "Riavvia ora",
       "installed": "Vedi i kernel installati",
       "again": "Compilane un altro",
-      "clean": "Libera i file di compilazione",
-      "cleaned": "{size} GB liberati",
       "failedTitle": "La compilazione è fallita",
       "cancelledTitle": "La compilazione è stata annullata",
       "backRecipe": "Torna alla ricetta"
@@ -515,9 +516,8 @@
     }
   },
   "cancel": {
-    "question": "Vuoi conservare la cartella delle compilazioni? Conservarla permette di riutilizzare quanto scaricato nella prossima compilazione.",
-    "keep": "Conserva la cartella",
-    "delete": "Elimina la cartella"
+    "question": "La cartella di compilazione (~/kernel_build) verrà eliminata per intero. Il registro viene conservato.",
+    "delete": "Annulla la compilazione"
   },
   "times": {
     "title": "Quanto ha impiegato a compilarsi ogni kernel"
@@ -566,7 +566,7 @@
     "doneTitle": "Tutti i kernel sono stati compilati",
     "doneText": "{n} kernel sono stati salvati in {dest}.",
     "failedTitle": "Una compilazione è fallita",
-    "failedText": "Prima erano finiti {n} kernel. I sorgenti e il registro di quello fallito restano in {folder}.",
+    "failedText": "Prima erano stati completati {n} kernel. La cartella di compilazione è stata eliminata; il registro di quello fallito è in {folder}.",
     "cancelledTitle": "La coda è stata annullata",
     "cancelledText": "Prima erano finiti {n} kernel.",
     "again": "Nuova coda"

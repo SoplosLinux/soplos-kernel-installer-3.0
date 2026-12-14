@@ -31,6 +31,10 @@
         "label": "Easy Anti-Cheat",
         "title": "Easy Anti-Cheat"
       }
+    },
+    "closeBlocked": {
+      "title": "Schließen während eines Builds nicht möglich",
+      "text": "Ein Build läuft. Brechen Sie ihn ab, bevor Sie das Programm schließen: Beim Abbrechen wird der Build-Ordner gelöscht."
     }
   },
   "sidebar": {
@@ -154,7 +158,6 @@
       "schedExt": "Scheduler (sched_ext)",
       "schedExtSlow": "Es braucht die Debug-Informationen des Kernels, daher dauert das Kompilieren dieses Kernels länger.",
       "schedExtZen": "Zen ersetzt den Scheduler des Kernels, daher kann dieser Kernel es nicht haben.",
-      "reuse": "Die Quellen eines früheren Builds wiederverwenden ({size} GB)",
       "release": "Er heißt {release}",
       "back": "Zurück",
       "next": "Weiter",
@@ -189,8 +192,6 @@
       "restart": "Jetzt neu starten",
       "installed": "Installierte Kernel ansehen",
       "again": "Weiteren bauen",
-      "clean": "Build-Dateien freigeben",
-      "cleaned": "{size} GB freigegeben",
       "failedTitle": "Die Kompilierung ist fehlgeschlagen",
       "cancelledTitle": "Die Kompilierung wurde abgebrochen",
       "backRecipe": "Zurück zum Rezept"
@@ -515,9 +516,8 @@
     }
   },
   "cancel": {
-    "question": "Soll der Ordner der Builds behalten werden? Wenn er bleibt, kann der nächste Build das Heruntergeladene wiederverwenden.",
-    "keep": "Ordner behalten",
-    "delete": "Ordner löschen"
+    "question": "Der Build-Ordner (~/kernel_build) wird vollständig gelöscht. Das Protokoll bleibt erhalten.",
+    "delete": "Build abbrechen"
   },
   "times": {
     "title": "Wie lange jeder Kernel zum Bauen brauchte"
@@ -566,7 +566,7 @@
     "doneTitle": "Alle Kernel wurden gebaut",
     "doneText": "{n} Kernel wurden in {dest} gespeichert.",
     "failedTitle": "Eine Kompilierung ist fehlgeschlagen",
-    "failedText": "Davor wurden {n} Kernel fertig. Die Quellen und das Protokoll des fehlgeschlagenen bleiben in {folder}.",
+    "failedText": "{n} Kernel wurden vorher fertiggestellt. Der Build-Ordner wurde gelöscht; das Protokoll des fehlgeschlagenen liegt in {folder}.",
     "cancelledTitle": "Die Warteschlange wurde abgebrochen",
     "cancelledText": "Davor wurden {n} Kernel fertig.",
     "again": "Neue Warteschlange"

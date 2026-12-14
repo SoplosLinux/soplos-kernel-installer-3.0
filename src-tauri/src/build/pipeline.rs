@@ -1,6 +1,8 @@
 // The build, from the download to the packages, and what the window can ask
 // about it. It runs as the user, in `~/kernel_build` as the 2.x program did;
-// only the install at the end asks for the administrator. Ported from
+// only the install at the end asks for the administrator. That folder only
+// exists while something is built: whatever way a build or a batch ends, it is
+// deleted whole, and the log is kept outside it. Ported from
 // `KernelManager.full_install` and the downloader of the 2.x program.
 
 use super::config::{self, Level};
@@ -99,12 +101,15 @@ impl Default for Options {
     }
 }
 
-/// Starts the log of a build, `~/kernel_build/build.log`, empty.
+/// Starts the log of a build, empty. It lives outside `~/kernel_build`, so it is
+/// still there to read after that folder is deleted.
 pub(crate) fn reset_log() {
-    let dir = build_dir();
-    let _ = fs::create_dir_all(&dir);
+    let path = log_path();
+    if let Some(dir) = path.parent() {
+        let _ = fs::create_dir_all(dir);
+    }
     if let Ok(mut log) = LOG.lock() {
-        *log = fs::File::create(dir.join("build.log")).ok();
+        *log = fs::File::create(&path).ok();
     }
 }
 
@@ -159,8 +164,90 @@ pub(crate) fn check_cancel() -> Result<(), String> {
     }
 }
 
+fn home() -> PathBuf {
+    PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
+}
+
 pub fn build_dir() -> PathBuf {
-    PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("kernel_build")
+    home().join("kernel_build")
+}
+
+/// The log of the last build: `$XDG_STATE_HOME/soplos-kernel-installer/build.log`,
+/// `~/.local/state/...` by default.
+pub fn log_path() -> PathBuf {
+    let state = std::env::var_os("XDG_STATE_HOME").map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| home().join(".local/state"));
+    state.join("soplos-kernel-installer").join("build.log")
+}
+
+/// The last configuration of Debian, kept in case Debian cannot be reached:
+/// `$XDG_CACHE_HOME/soplos-kernel-installer/debian-base.config`.
+fn base_config_cache() -> PathBuf {
+    let cache = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| home().join(".cache"));
+    cache.join("soplos-kernel-installer").join("debian-base.config")
+}
+
+/// Deletes `~/kernel_build` whole, and nothing else. Every build and every batch
+/// ends with it, done, failed or cancelled, and the program runs it when it
+/// starts, for a folder left by a build that was killed. A failure is never kept
+/// quiet: the folder can take tens of GB.
+pub(crate) fn purge_build_dir() -> Result<(), String> {
+    let home = home();
+    let dir = build_dir();
+    if home.as_os_str().is_empty() || !home.is_absolute() || dir != home.join("kernel_build") {
+        return Err("The folder of the builds could not be found: HOME is not set".to_string());
+    }
+    match fs::symlink_metadata(&dir) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(format!("{} could not be read: {e}", dir.display())),
+        // A link is removed, never followed.
+        Ok(m) if !m.is_dir() => return fs::remove_file(&dir).map_err(|e| format!("{} could not be deleted: {e}", dir.display())),
+        Ok(_) => {}
+    }
+    fs::remove_dir_all(&dir).map_err(|e| format!("{} could not be deleted: {e}", dir.display()))
+}
+
+/// The free space, in bytes, of the disk of a folder, or of its first parent
+/// that exists.
+pub fn free_bytes(dir: &Path) -> u64 {
+    let mut probe = dir.to_path_buf();
+    while !probe.exists() {
+        if !probe.pop() {
+            break;
+        }
+    }
+    Command::new("df")
+        .args(["-B1", "--output=avail"])
+        .arg(&probe)
+        .output()
+        .ok()
+        .and_then(|o| String::from_utf8_lossy(&o.stdout).lines().nth(1).and_then(|l| l.trim().parse::<u64>().ok()))
+        .unwrap_or(0)
+}
+
+/// What a kernel needs free on the disk of `~/kernel_build` before it starts, in
+/// GB: sources, objects and packages. The gaming kernels carry the debug
+/// information pahole turns into the BTF of sched_ext; one of them reached
+/// 28 GB uncompressed (7.3.9, measured). The rest stay far below.
+pub fn needed_gb(btf: bool) -> u64 {
+    if btf {
+        30
+    } else {
+        15
+    }
+}
+
+fn ensure_space(recipe: &Recipe) -> Result<(), String> {
+    let needed = needed_gb(recipe.wants_sched_ext());
+    let free = free_bytes(&build_dir());
+    if free < needed * 1_000_000_000 {
+        return Err(format!(
+            "Not enough free space for {}: it needs {needed} GB free on the disk of {} and there are {:.1} GB",
+            recipe.name,
+            build_dir().display(),
+            free as f64 / 1e9
+        ));
+    }
+    Ok(())
 }
 
 pub fn keys_file() -> PathBuf {
@@ -298,8 +385,12 @@ fn extract(ctx: &Ctx, tarball: &Path, builds: &Path, source: &Path) -> Result<()
     Ok(())
 }
 
+fn debian_config_tmp() -> PathBuf {
+    std::env::temp_dir().join(format!("soplos-debian-config-{}", std::process::id()))
+}
+
 fn fetch_debian_config(ctx: &Ctx) -> Option<PathBuf> {
-    let tmp = std::env::temp_dir().join(format!("soplos-debian-config-{}", std::process::id()));
+    let tmp = debian_config_tmp();
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).ok()?;
     let index_xz = tmp.join("Packages.xz");
@@ -342,9 +433,17 @@ fn fetch_debian_config(ctx: &Ctx) -> Option<PathBuf> {
 /// fetched on every build so it never goes stale. If Debian cannot be reached,
 /// the last copy; never the configuration of this machine.
 fn base_config(ctx: &Ctx, cache: &Path) -> Result<PathBuf, String> {
-    if let Some(fresh) = fetch_debian_config(ctx) {
-        let _ = fs::copy(&fresh, cache);
-        return Ok(fresh);
+    let fresh = fetch_debian_config(ctx);
+    let copied = fresh.as_ref().map(|f| {
+        if let Some(dir) = cache.parent() {
+            let _ = fs::create_dir_all(dir);
+        }
+        fs::copy(f, cache).is_ok()
+    });
+    // The download of the headers is a hundred MB in /tmp: it does not stay.
+    let _ = fs::remove_dir_all(debian_config_tmp());
+    if copied == Some(true) {
+        return Ok(cache.to_path_buf());
     }
     if cache.is_file() {
         ctx.level("config", Level::Warn, "Debian could not be reached: using the last copy of its configuration");
@@ -473,6 +572,8 @@ pub(crate) fn build_kernel(ctx: &Ctx, recipe: &Recipe, opts: &Options) -> Result
 
 fn build_kernel_inner(ctx: &Ctx, recipe: &Recipe, opts: &Options) -> Result<String, String> {
     recipe.validate()?;
+    // Before hours of compiling, not when the disk is full in the middle.
+    ensure_space(recipe)?;
     let builds = build_dir();
     fs::create_dir_all(&builds).map_err(|e| format!("{}: {e}", builds.display()))?;
     let source = builds.join(format!("linux-{}", recipe.version));
@@ -548,7 +649,7 @@ fn build_kernel_inner(ctx: &Ctx, recipe: &Recipe, opts: &Options) -> Result<Stri
 
     // 3. The configuration.
     ctx.info("config", 25.0, "Fetching the base configuration");
-    let base = base_config(ctx, &builds.join("debian-base.config"))?;
+    let base = base_config(ctx, &base_config_cache())?;
     ctx.info("config", 26.0, "Configuring the kernel");
     let hardware = if recipe.goal == "optimized" { recipe::detect_hardware() } else { Vec::new() };
     config::configure(&source, recipe, &base, signing_key.as_deref(), &hardware, &CANCEL, &mut |l, t| ctx.level("config", l, t))?;
@@ -600,6 +701,14 @@ pub(crate) fn spawn(app: AppHandle, recipe: Option<Recipe>, batch: Option<BatchP
     std::thread::spawn(move || {
         let ctx = Ctx { app: app.clone() };
         let result = work(&ctx);
+        // Done, failed or cancelled: ~/kernel_build goes, before the window is
+        // told it is over (and may be closed). If it cannot go, that is said.
+        let result = match (result, purge_build_dir()) {
+            (r, Ok(())) => r,
+            (Ok(_), Err(p)) => Err(p),
+            (Err(e), Err(p)) if e == "cancelled" => Err(p),
+            (Err(e), Err(p)) => Err(format!("{e} | {p}")),
+        };
         let (name, error, release) = match result {
             Ok(release) => ("done", None, Some(release)),
             Err(e) if e == "cancelled" => ("cancelled", None, None),
@@ -625,70 +734,6 @@ pub fn start(app: AppHandle, recipe: Recipe) -> Result<(), String> {
 
 pub fn cancel() {
     CANCEL.store(true, Ordering::Relaxed);
-}
-
-// ── Space ────────────────────────────────────────────────────────────────────
-
-fn dir_size(dir: &Path) -> u64 {
-    let Ok(entries) = fs::read_dir(dir) else { return 0 };
-    entries
-        .filter_map(|e| e.ok())
-        .map(|e| {
-            let path = e.path();
-            match e.file_type() {
-                Ok(t) if t.is_dir() => dir_size(&path),
-                Ok(t) if t.is_file() => e.metadata().map(|m| m.len()).unwrap_or(0),
-                _ => 0,
-            }
-        })
-        .sum()
-}
-
-/// The sources and the download of a version: what a clean-up would free.
-pub fn files_of(version: &str) -> Result<(PathBuf, PathBuf), String> {
-    if !recipe::valid_version(version) {
-        return Err(format!("Not a kernel version: {version}"));
-    }
-    let builds = build_dir();
-    Ok((builds.join(format!("linux-{version}")), builds.join(tarball_name(version))))
-}
-
-/// Deletes the whole folder of the builds of the user, as the 2.x program did
-/// when a build was cancelled and the user did not want to keep it. It only ever
-/// removes `~/kernel_build` itself: any other folder is left alone. Returns what
-/// it freed. It refuses while a build runs.
-pub fn remove_build_dir() -> Result<u64, String> {
-    if snapshot().running {
-        return Err("busy".to_string());
-    }
-    let dir = build_dir();
-    let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
-    if home.as_os_str().is_empty() || dir != home.join("kernel_build") || !dir.is_dir() {
-        return Ok(0);
-    }
-    let freed = dir_size(&dir);
-    fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
-    Ok(freed)
-}
-
-pub fn files_size(version: &str) -> u64 {
-    let Ok((source, tarball)) = files_of(version) else { return 0 };
-    dir_size(&source) + fs::metadata(&tarball).map(|m| m.len()).unwrap_or(0)
-}
-
-pub fn clean_files(version: &str) -> Result<u64, String> {
-    if snapshot().running {
-        return Err("busy".to_string());
-    }
-    let freed = files_size(version);
-    let (source, tarball) = files_of(version)?;
-    if source.is_dir() {
-        fs::remove_dir_all(&source).map_err(|e| e.to_string())?;
-    }
-    if tarball.is_file() {
-        fs::remove_file(&tarball).map_err(|e| e.to_string())?;
-    }
-    Ok(freed)
 }
 
 #[cfg(test)]
@@ -787,11 +832,5 @@ mod tests {
         let file = headers_filename(&index).expect("linux-headers-*-amd64");
         assert!(file.starts_with("pool/") && file.ends_with(".deb"), "{file}");
         let _ = fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn only_a_version_names_a_folder() {
-        assert!(files_of("7.3.2").is_ok());
-        assert!(files_of("../x").is_err());
     }
 }

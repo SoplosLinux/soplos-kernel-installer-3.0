@@ -76,6 +76,12 @@ fn debug_info_fixes(btf: bool) -> Vec<ConfigOp> {
             Disable("DEBUG_INFO_SPLIT".into()),
             Enable("DEBUG_INFO_BTF".into()),
             Disable("DEBUG_INFO_BTF_MODULES".into()),
+            // Compressed, the debug information takes a fraction of the disk:
+            // uncompressed, one kernel reached 28 GB in ~/kernel_build. pahole
+            // reads it compressed (libdw with zstd).
+            Disable("DEBUG_INFO_COMPRESSED_NONE".into()),
+            Disable("DEBUG_INFO_COMPRESSED_ZLIB".into()),
+            Enable("DEBUG_INFO_COMPRESSED_ZSTD".into()),
             Disable("DEBUG_PREEMPT".into()),
             Disable("GDB_SCRIPTS".into()),
         ];
@@ -325,6 +331,9 @@ pub fn configure(
         if tree.is_on("DEBUG_INFO_BTF_MODULES") {
             return Err("DEBUG_INFO_BTF_MODULES is on after olddefconfig: the package would pass the 100 MB a file may weigh on GitHub".to_string());
         }
+        if !tree.is_on("DEBUG_INFO_COMPRESSED_ZSTD") {
+            emit(Level::Warn, "The compiler or the linker cannot compress the debug information with zstd: this kernel needs much more disk while it is built");
+        }
     }
     Ok(())
 }
@@ -367,6 +376,8 @@ mod tests {
         assert!(btf.contains(&ConfigOp::Enable("DEBUG_INFO_BTF".into())));
         assert!(btf.contains(&ConfigOp::Disable("DEBUG_INFO_NONE".into())));
         assert!(btf.contains(&ConfigOp::Disable("DEBUG_INFO_REDUCED".into())));
+        assert!(btf.contains(&ConfigOp::Enable("DEBUG_INFO_COMPRESSED_ZSTD".into())));
+        assert!(btf.contains(&ConfigOp::Disable("DEBUG_INFO_COMPRESSED_NONE".into())));
         // The BTF of the modules made the package too big for GitHub.
         assert!(btf.contains(&ConfigOp::Disable("DEBUG_INFO_BTF_MODULES".into())));
         assert!(!btf.contains(&ConfigOp::Enable("DEBUG_INFO_BTF_MODULES".into())));

@@ -167,6 +167,10 @@ fn resolve(spec: &BatchSpec) -> Result<Vec<BatchJob>, String> {
     if !Path::new(&spec.dest).is_absolute() {
         return Err("The destination has to be a full path".to_string());
     }
+    // That folder is deleted when the batch ends: the packages would go with it.
+    if Path::new(&spec.dest).starts_with(build_dir()) {
+        return Err(format!("The destination cannot be inside {}: that folder is deleted when the batch ends", build_dir().display()));
+    }
     let queue = release_queue(&spec.channel);
     let mut jobs = Vec::new();
     for name in &spec.jobs {
@@ -224,17 +228,29 @@ fn save_packages(builds: &Path, root: &Path, job: &BatchJob, version: &str, revi
     Ok(dir)
 }
 
-// Nothing of the kernel before is left for the next one.
-fn clean(builds: &Path, version: &str) {
-    let _ = fs::remove_dir_all(builds.join(format!("linux-{version}")));
-    let _ = fs::remove_dir_all(builds.join("patches"));
-    if let Ok(entries) = fs::read_dir(builds) {
-        for e in entries.filter_map(|e| e.ok()) {
-            if e.file_name().to_string_lossy().ends_with(".deb") {
-                let _ = fs::remove_file(e.path());
-            }
+// Nothing of the kernel before is left for the next one: everything in the
+// folder of the builds goes, of this version or any other, except the download
+// of the version of the batch, which every kernel of it extracts again. The
+// folder itself goes when the batch ends, however it ends. A file that cannot
+// be deleted stops the batch: carrying on would fill the disk.
+fn clean(builds: &Path, version: &str) -> Result<(), String> {
+    let keep = pipeline::tarball_name(version);
+    let entries = match fs::read_dir(builds) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(format!("{} could not be read: {e}", builds.display())),
+    };
+    for e in entries {
+        let e = e.map_err(|e| format!("{} could not be read: {e}", builds.display()))?;
+        if e.file_name().to_string_lossy() == keep {
+            continue;
         }
+        let path = e.path();
+        let is_dir = e.file_type().map(|t| t.is_dir()).unwrap_or(false);
+        let removed = if is_dir { fs::remove_dir_all(&path) } else { fs::remove_file(&path) };
+        removed.map_err(|err| format!("{} could not be deleted: {err}", path.display()))?;
     }
+    Ok(())
 }
 
 /// Where the queue is: the kernel that is being built, the ones that are finished
@@ -290,7 +306,7 @@ fn run(ctx: &Ctx, spec: &BatchSpec) -> Result<String, String> {
     for (i, job) in jobs.iter().enumerate() {
         check_cancel()?;
         let index = i as u32 + 1;
-        clean(&builds, &spec.version);
+        clean(&builds, &spec.version)?;
         pipeline::reset_log();
         let started = Instant::now();
         let started_at = now_ms();
@@ -316,15 +332,15 @@ fn run(ctx: &Ctx, spec: &BatchSpec) -> Result<String, String> {
             Ok(r) => r,
             Err(e) if e == "cancelled" => return Err(e),
             Err(e) => {
-                // Its sources and its log stay for whoever looks at them.
-                progress(&Track { index, total, name: &job.name, completed: &completed, timings: &timings, started_at, dest: &spec.dest }, Some(builds.to_string_lossy().to_string()));
+                // Its log stays for whoever looks at it; its sources go with the folder.
+                progress(&Track { index, total, name: &job.name, completed: &completed, timings: &timings, started_at, dest: &spec.dest }, Some(pipeline::log_path().to_string_lossy().to_string()));
                 return Err(format!("The build of {} failed: {e}", job.name));
             }
         };
         let saved = match save_packages(&builds, &root, job, &spec.version, spec.revision, &release) {
             Ok(dir) => dir,
             Err(e) => {
-                progress(&Track { index, total, name: &job.name, completed: &completed, timings: &timings, started_at, dest: &spec.dest }, Some(builds.to_string_lossy().to_string()));
+                progress(&Track { index, total, name: &job.name, completed: &completed, timings: &timings, started_at, dest: &spec.dest }, Some(pipeline::log_path().to_string_lossy().to_string()));
                 return Err(e);
             }
         };
@@ -332,7 +348,7 @@ fn run(ctx: &Ctx, spec: &BatchSpec) -> Result<String, String> {
         timings.push(started.elapsed().as_secs());
         progress(&Track { index, total, name: &job.name, completed: &completed, timings: &timings, started_at, dest: &spec.dest }, None);
         ctx.info("done", 100.0, &format!("[{index}/{total}] {} saved in {}", job.name, saved.display()));
-        clean(&builds, &spec.version);
+        clean(&builds, &spec.version)?;
     }
     Ok(spec.dest.clone())
 }
@@ -346,6 +362,25 @@ pub fn start(app: AppHandle, spec: BatchSpec) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn between_kernels_only_the_download_of_the_version_stays() {
+        let root = std::env::temp_dir().join(format!("ki-clean-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("linux-7.3.9/drivers")).unwrap();
+        fs::create_dir_all(root.join("linux-6.18.68")).unwrap();
+        fs::create_dir_all(root.join("patches")).unwrap();
+        fs::create_dir_all(root.join("7.3.9-soplos-v3")).unwrap();
+        for f in ["linux-7.3.9.tar.xz", "linux-6.18.68.tar.xz", "build.log", "debian-base.config", "linux-upstream_1_amd64.buildinfo", "linux-upstream_1_amd64.changes", "linux-image-7.3.9-soplos-v3_1_amd64.deb", "linux-7.3.9/drivers/a.o"] {
+            fs::write(root.join(f), "x").unwrap();
+        }
+        clean(&root, "7.3.9").unwrap();
+        let left: Vec<String> = fs::read_dir(&root).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().to_string()).collect();
+        assert_eq!(left, vec!["linux-7.3.9.tar.xz".to_string()]);
+        let _ = fs::remove_dir_all(&root);
+        // A folder that is not there is clean already.
+        assert!(clean(&root, "7.3.9").is_ok());
+    }
 
     #[test]
     fn names() {

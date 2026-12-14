@@ -31,6 +31,10 @@
         "label": "Easy Anti-Cheat",
         "title": "Easy Anti-Cheat"
       }
+    },
+    "closeBlocked": {
+      "title": "Nu se poate închide în timpul compilării",
+      "text": "O compilare este în curs. Anulează-o înainte de a închide programul: anularea șterge folderul de compilare."
     }
   },
   "sidebar": {
@@ -154,7 +158,6 @@
       "schedExt": "Planificatoare (sched_ext)",
       "schedExtSlow": "Are nevoie de informațiile de depanare ale kernelului, așa că acest kernel durează mai mult să se compileze.",
       "schedExtZen": "Zen înlocuiește planificatorul kernelului, așa că acest kernel nu îl poate avea.",
-      "reuse": "Refolosește sursele unei compilări anterioare ({size} GB)",
       "release": "Se va numi {release}",
       "back": "Înapoi",
       "next": "Înainte",
@@ -189,8 +192,6 @@
       "restart": "Repornește acum",
       "installed": "Vezi kernelele instalate",
       "again": "Compilează altul",
-      "clean": "Eliberează fișierele de compilare",
-      "cleaned": "{size} GB eliberați",
       "failedTitle": "Compilarea a eșuat",
       "cancelledTitle": "Compilarea a fost anulată",
       "backRecipe": "Înapoi la rețetă"
@@ -515,9 +516,8 @@
     }
   },
   "cancel": {
-    "question": "Vrei să păstrezi dosarul compilărilor? Păstrarea lui permite reutilizarea a ceea ce s-a descărcat la următoarea compilare.",
-    "keep": "Păstrează dosarul",
-    "delete": "Șterge dosarul"
+    "question": "Folderul de compilare (~/kernel_build) va fi șters complet. Jurnalul se păstrează.",
+    "delete": "Anulează compilarea"
   },
   "times": {
     "title": "Cât a durat compilarea fiecărui kernel"
@@ -566,7 +566,7 @@
     "doneTitle": "Toate kernelele au fost compilate",
     "doneText": "{n} kernele au fost salvate în {dest}.",
     "failedTitle": "O compilare a eșuat",
-    "failedText": "Înainte se terminaseră {n} kernele. Sursele și jurnalul celui eșuat rămân în {folder}.",
+    "failedText": "Înainte au fost finalizate {n} nuclee. Folderul de compilare a fost șters; jurnalul celui care a eșuat este în {folder}.",
     "cancelledTitle": "Coada a fost anulată",
     "cancelledText": "Înainte se terminaseră {n} kernele.",
     "again": "Coadă nouă"

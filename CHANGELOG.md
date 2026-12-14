@@ -5,6 +5,47 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [3.0.0-8] - 2026-12-14
+
+### Fixed
+
+- The folder of the builds, `~/kernel_build`, was left in the home folder of
+  the user, and with it tens of GB: the sources of a kernel that failed or was
+  cancelled (kept on purpose), the sources of every other version, which the
+  clean-up between the kernels of a batch did not look at, the downloads of
+  every version, the packages of the single builds and the log. A gaming
+  kernel takes almost 30 GB while it is built, so a batch that failed for lack
+  of space left the next one with even less, and the disk filled up. Now the
+  folder only exists while something is built: when a build or a batch ends,
+  done, failed or cancelled, it is deleted whole. Between the kernels of a
+  batch everything goes except the download of the version of the batch. A
+  folder left by a build that was killed is deleted when the program starts.
+- Deleting the folder of the builds never failed in silence: an error is
+  shown and the batch stops, instead of building on top of the leftovers.
+- The window could be closed while a kernel was built, leaving the build
+  half done. It now refuses to close and says that the build has to be
+  cancelled first.
+- A build now checks the free space before it starts: 30 GB for a gaming
+  kernel and 15 GB for the rest. It stops with a message instead of failing in
+  the middle with the disk full.
+- The debug information of the gaming kernels, which pahole turns into the BTF
+  of sched_ext, is compressed with zstd, so they take much less disk while
+  they are built. If the compiler or the linker cannot do it, the log says so.
+- The download of the Debian headers used for the base configuration was left
+  in `/tmp` after every kernel. It is deleted once the configuration is copied.
+
+### Changed
+
+- The log of the last build is kept in
+  `~/.local/state/soplos-kernel-installer/build.log`, and the last Debian
+  configuration in `~/.cache/soplos-kernel-installer/`, outside the folder of
+  the builds. When a kernel of a batch fails, the message says where the log is.
+- Cancelling a build no longer asks whether to keep the folder of the builds,
+  and the option to reuse the sources of an earlier build and the button to
+  free the build files are gone: the folder is always deleted.
+- A batch refuses a destination inside `~/kernel_build`, since that folder is
+  deleted when the batch ends.
+
 ## [3.0.0-7] - 2026-12-12
 
 ### Fixed

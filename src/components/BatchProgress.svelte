@@ -24,9 +24,9 @@
     if (logBox && stick) logBox.scrollTop = logBox.scrollHeight;
   });
 
-  async function cancel(deleteFolder: boolean) {
+  async function cancel() {
     confirmCancel = false;
-    await cancelBuild(deleteFolder);
+    await cancelBuild();
   }
 
   // How long the kernel in course has been building, and the ones that are done.
@@ -73,5 +73,5 @@
 {/if}
 
 {#if confirmCancel}
-  <CancelDialog title={$_("batch.cancelTitle")} text={$_("batch.cancelText")} onChoose={cancel} onClose={() => (confirmCancel = false)} />
+  <CancelDialog title={$_("batch.cancelTitle")} text={$_("batch.cancelText")} onConfirm={cancel} onClose={() => (confirmCancel = false)} />
 {/if}

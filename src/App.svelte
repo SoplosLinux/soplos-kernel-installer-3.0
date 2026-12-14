@@ -10,6 +10,8 @@
   import { initBuild, job } from "./lib/build";
   import WindowControls from "./components/WindowControls.svelte";
   import AboutDialog from "./components/AboutDialog.svelte";
+  import Modal from "./components/Modal.svelte";
+  import { listen } from "@tauri-apps/api/event";
   import Build from "./views/Build.svelte";
   import SoplosKernels from "./views/SoplosKernels.svelte";
   import Installed from "./views/Installed.svelte";
@@ -68,6 +70,15 @@
   // this shows, so that setting is the only switch between the two.
   let frameless = false;
   let maximized = false;
+
+  // The window refuses to close while a kernel is built: the program says why.
+  let closeBlocked = false;
+  onMount(() => {
+    const off = listen("close-blocked", () => (closeBlocked = true));
+    return () => {
+      void off.then((f) => f());
+    };
+  });
 
   onMount(() => {
     initBuild();
@@ -196,5 +207,11 @@
 
   {#if aboutOpen}
     <AboutDialog onClose={() => (aboutOpen = false)} />
+  {/if}
+
+  {#if closeBlocked}
+    <Modal variant="warning" title={$_("app.closeBlocked.title")} onClose={() => (closeBlocked = false)}>
+      <p class="text-[0.85rem] text-text">{$_("app.closeBlocked.text")}</p>
+    </Modal>
   {/if}
 </div>

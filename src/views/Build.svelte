@@ -33,8 +33,6 @@
 
   const navigate = getContext<(id: string) => void>("navigate");
 
-  // The estimate of what a build takes on disk, in GB: sources, objects and packages.
-  const NEEDED_GB = 25;
   const STEPS = ["goal", "version", "computer", "recipe"];
   const GOALS: { id: string; icon: typeof Gamepad2 }[] = [
     { id: "gaming", icon: Gamepad2 },
@@ -57,8 +55,6 @@
   let showAdvanced = false;
   let confirmCancel = false;
   let failure = "";
-  let cleaned = "";
-  let sources = { exists: false, size: 0 };
 
   let recipe: Recipe = {
     version: "",
@@ -101,7 +97,10 @@
   $: rcs = versions.filter((v) => v.channel === "rc");
   $: chosen = versions.find((v) => v.version === recipe.version);
   $: release = `${recipe.version}${localVersion(recipe)}`;
-  $: lowSpace = env ? env.freeBytes < NEEDED_GB * 1024 ** 3 : false;
+  // What a build needs free on disk, in GB, as the program checks it before it
+  // starts: a gaming kernel carries the debug information sched_ext needs.
+  $: NEEDED_GB = schedExtOn ? 30 : 15;
+  $: lowSpace = env ? env.freeBytes < NEEDED_GB * 1e9 : false;
   $: toInstall = env ? [...env.deps.missing, ...env.deps.broken] : [];
   $: signNeedsKey = recipe.sign && env ? !env.keysExist : false;
   // sched_ext is part of the gaming kernel only, as in the batch. Zen replaces
@@ -139,11 +138,6 @@
 
   async function chooseVersion(v: string) {
     recipe.version = v;
-    try {
-      sources = await api.invoke<{ exists: boolean; size: number }>("get_build_sources", { version: v });
-    } catch {
-      sources = { exists: false, size: 0 };
-    }
     recipe.reuseSources = false;
   }
 
@@ -160,7 +154,6 @@
 
   async function start() {
     failure = "";
-    cleaned = "";
     try {
       await api.invoke("start_build", { recipe });
     } catch (error) {
@@ -168,18 +161,9 @@
     }
   }
 
-  async function cancel(deleteFolder: boolean) {
+  async function cancel() {
     confirmCancel = false;
-    await cancelBuild(deleteFolder);
-  }
-
-  async function clean() {
-    try {
-      const freed = await api.invoke<number>("clean_build_files", { version: $job.recipe?.version ?? recipe.version });
-      cleaned = gb(freed);
-    } catch (error) {
-      failure = String(error);
-    }
+    await cancelBuild();
   }
 
   async function restart() {
@@ -232,11 +216,6 @@
         <button class={primary} on:click={restart}>{$_("build.result.restart")}</button>
         <button class={secondary} on:click={() => navigate("installed")}>{$_("build.result.installed")}</button>
         <button class={secondary} on:click={again}>{$_("build.result.again")}</button>
-        {#if !cleaned}
-          <button class={secondary} on:click={clean}>{$_("build.result.clean")}</button>
-        {:else}
-          <span class="self-center text-[0.8rem] text-text-muted">{$_("build.result.cleaned", { values: { size: cleaned } })}</span>
-        {/if}
       </div>
     {:else if $job.result === "failed"}
       <h3 class="text-[1.05rem] font-semibold text-danger mb-1">{$_("build.result.failedTitle")}</h3>
@@ -499,11 +478,6 @@
       </button>
       {#if showAdvanced}
         <div class="flex flex-col gap-2 mb-3">
-          {#if sources.exists}
-            <label class="flex items-center gap-2 text-[0.85rem] text-text-bright">
-              <input type="checkbox" bind:checked={recipe.reuseSources} />{$_("build.recipe.reuse", { values: { size: gb(sources.size) } })}
-            </label>
-          {/if}
         </div>
       {/if}
 
@@ -528,5 +502,5 @@
 {/if}
 
 {#if confirmCancel}
-  <CancelDialog title={$_("build.progress.cancelTitle")} onChoose={cancel} onClose={() => (confirmCancel = false)} />
+  <CancelDialog title={$_("build.progress.cancelTitle")} onConfirm={cancel} onClose={() => (confirmCancel = false)} />
 {/if}
